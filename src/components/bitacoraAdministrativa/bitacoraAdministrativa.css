@@ -18,15 +18,34 @@
 .co-layout .ba-acciones { justify-content:flex-end; margin:0; }
 .co-layout .ba-acciones button { min-height:52px; }
 .co-layout .ba-acciones .boton-principal { min-width:130px; }
-.co-layout .ba-herramientas-admin { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:14px; }
-.co-layout .ba-herramientas-admin .ba-cabecera { flex:1 1 260px; }
-.co-layout .ba-herramientas-admin .ba-filtros { display:grid; grid-template-columns:minmax(180px,1.1fr) minmax(115px,.7fr) 40px 72px; flex:0 1 460px; gap:8px; margin:0; }
-.co-layout .ba-herramientas-admin .ba-filtros label { flex:0 1 220px; }
-.co-layout .ba-herramientas-admin .ba-filtros :is(input,select) { min-height:42px; padding:8px 12px; }
-.co-layout .ba-herramientas-admin .ba-filtros button { min-height:42px; padding:8px 12px; }
-.co-layout .ba-herramientas-admin .ba-filtros > button:nth-of-type(1) { width:40px; padding:8px; font-size:0; }
-.co-layout .ba-herramientas-admin .ba-filtros > button:nth-of-type(1)::before { content:'↻'; font-size:20px; line-height:1; }
-.co-layout .ba-herramientas-admin .ba-filtros .ba-word { background:#285597; border-color:#285597; color:#fff; }
+.co-layout .ba-herramientas-admin { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; margin-bottom:14px; }
+.co-layout .ba-herramientas-admin .ba-filtros-admin {
+ grid-column:1 / -1; align-items:center; gap:12px; margin:0; padding-bottom:16px; border-bottom:1px solid var(--co-border);
+}
+.co-layout .ba-filtros-admin .ba-filtro-mes { position:relative; flex:0 1 200px; }
+.co-layout .ba-filtro-mes svg { position:absolute; inset-inline-start:14px; top:50%; transform:translateY(-50%); color:var(--co-navy); pointer-events:none; }
+.co-layout .ba-filtro-mes input { min-height:46px; padding-inline:42px 10px; border-radius:11px; font-weight:600; }
+.co-layout .ba-filtro-mes input::-webkit-calendar-picker-indicator {
+ position:absolute; inset:0 auto 0 4px; width:32px; height:auto; margin:0; padding:0; opacity:0; cursor:pointer;
+}
+.co-layout .ba-filtro-areas {
+ display:inline-flex; min-width:0; border:1px solid var(--co-border); border-radius:11px; background:#fff;
+}
+.co-layout .ba-filtro-areas button {
+ min-height:44px; min-width:0; padding:9px 16px; border:0; border-radius:0; background:#fff; color:#425571;
+}
+.co-layout .ba-filtro-areas button:first-child { border-radius:10px 0 0 10px; }
+.co-layout .ba-filtro-areas button + button { border-inline-start:1px solid var(--co-border); }
+.co-layout .ba-filtro-areas button:last-child { border-radius:0 10px 10px 0; }
+.co-layout .ba-filtro-areas button:hover:not(:disabled) { background:#f2f6fc; }
+.co-layout .ba-filtro-areas button[aria-pressed="true"] { background:#edf3fd; color:var(--co-navy); font-weight:700; }
+.co-layout .ba-filtro-areas button:focus-visible { z-index:1; }
+.co-layout .ba-filtro-acciones { display:flex; align-items:center; gap:12px; margin-inline-start:auto; }
+.co-layout .ba-filtro-acciones button { min-height:46px; border-radius:11px; }
+.co-layout .ba-filtro-acciones .ba-filtro-actualizar {
+ display:grid; width:46px; place-items:center; padding:0; border-color:#bfcee3; color:var(--co-navy);
+}
+.co-layout .ba-filtro-acciones .ba-word { min-width:86px; background:#1e4fa5; border-color:#1e4fa5; color:#fff; font-weight:700; }
 .co-layout .ba-lista-cabecera { display:grid; grid-template-columns:125px 190px minmax(0,1fr) 64px; gap:16px; padding:0 0 10px; border-bottom:1px solid var(--co-border); color:#285078; font-size:14px; font-weight:600; }
 .co-layout .ba-lista-admin { margin-top:0; }
 .co-layout .ba-filtros { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin:18px 0; }
@@ -48,11 +67,61 @@
 @media(max-width:650px) {
  .co-layout :is(.ba-captura,.ba-historial) { padding:16px; }
  .co-layout .ba-captura-fila,.co-layout .ba-captura fieldset,.co-layout .ba-lista li { grid-template-columns:minmax(0,1fr); }
- .co-layout .ba-herramientas-admin .ba-filtros { width:100%; flex-basis:100%; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px 72px; }
- .co-layout .ba-herramientas-admin .ba-filtros label { flex:1 1 100%; grid-column:1 / -1; }
  .co-layout .ba-lista-cabecera { grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,2fr); gap:8px; font-size:12px; }
  .co-layout .ba-lista-admin li { grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,2fr); align-items:start; gap:8px; min-height:0; padding:14px 0; }
  .co-layout .ba-lista-admin li > button { grid-column:3; justify-self:start; }
  .co-layout .ba-filtros label { flex:1 1 100%; }
  .co-layout .ba-lista li > button { justify-self:start; }
+}
+.co-layout .ba-comandos-indicadores {
+ display:inline-flex; justify-self:end; min-width:0; border:1px solid #bfcee3; border-radius:11px;
+}
+.co-layout .ba-comandos-indicadores button {
+ display:inline-flex; align-items:center; justify-content:center; gap:10px;
+ border:0; border-radius:0; padding:10px 17px; background:#fff; color:var(--co-navy);
+}
+.co-layout .ba-comandos-indicadores button:first-child { border-radius:10px 0 0 10px; }
+.co-layout .ba-comandos-indicadores button + button { border-inline-start:1px solid var(--co-border); border-radius:0 10px 10px 0; }
+.co-layout .ba-comandos-indicadores button:hover:not(:disabled) { background:#f2f6fc; }
+.co-layout .ba-comandos-indicadores button:focus-visible { z-index:1; }
+.co-layout .ba-comandos-indicadores svg { flex:none; }
+.co-layout .ba-importar-local { grid-column:1 / -1; min-width:0; }
+.co-layout .ba-importar-local > p { margin:0; }
+.co-layout .ba-importar-local > p + .ba-importar-vista { margin-top:12px; }
+.co-layout .ba-importar-vista {
+ padding:20px; border:1px solid var(--co-border); border-radius:12px; background:#fff; color:var(--co-text);
+}
+.co-layout .ba-indicadores-titulo {
+ display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--co-border);
+}
+.co-layout .ba-indicadores-titulo h3 { margin:0; color:var(--co-navy); font:inherit; font-size:19px; font-weight:700; }
+.co-layout .ba-indicadores-etiqueta {
+ display:inline-block; padding:3px 11px; border-radius:999px; background:#edf1f6; color:#3a4e66; font-size:13px; font-weight:700;
+}
+.co-layout .ba-indicadores-columnas { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:clamp(20px,3.75vw,48px); }
+.co-layout .ba-indicadores-columnas dl { margin:0; }
+.co-layout .ba-indicadores-columnas dl > div {
+ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,max-content); align-items:center; gap:12px; min-height:46px;
+ padding:10px 0; border-bottom:1px solid var(--co-border);
+}
+.co-layout .ba-indicadores-columnas dl > div:last-child { border-bottom:0; }
+.co-layout .ba-indicadores-columnas dt { color:#425571; overflow-wrap:anywhere; }
+.co-layout .ba-indicadores-columnas dd { margin:0; max-width:200px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.co-layout .ba-indicadores-columnas dd .ba-indicadores-etiqueta { text-transform:capitalize; }
+.co-layout .ba-indicadores-columnas .ba-indicador-negativo { color:#b42318; }
+.co-layout .ba-indicadores-columnas .ba-indicador-vacio { color:var(--co-muted); font-size:13px; font-weight:500; }
+.co-layout .ba-indicadores-columnas .mensaje-error { display:block; padding:4px 8px; font-size:13px; font-weight:500; }
+.co-layout .ba-importar-vista .ba-acciones { margin-top:14px; padding-top:12px; border-top:1px solid var(--co-border); }
+@media (max-width:850px) {
+ .co-layout .ba-indicadores-columnas { grid-template-columns:minmax(0,1fr); }
+ .co-layout .ba-indicadores-columnas dl:first-child > div:last-child { border-bottom:1px solid var(--co-border); }
+}
+@media (max-width:650px) {
+ .co-layout .ba-herramientas-admin { grid-template-columns:minmax(0,1fr); }
+ .co-layout .ba-filtro-areas { flex:1 0 100%; }
+ .co-layout .ba-filtro-areas button { flex:1 1 auto; padding-inline:8px; }
+ .co-layout .ba-comandos-indicadores { justify-self:start; }
+ .co-layout .ba-comandos-indicadores button { gap:6px; padding-inline:10px; }
+ .co-layout .ba-importar-vista { padding:14px; }
+ .co-layout .ba-indicadores-columnas dd { max-width:120px; }
 }

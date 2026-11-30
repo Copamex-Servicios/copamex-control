@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
+import { ImportarRelevantesLocal } from './ImportarRelevantesLocal'
 import { areasBitacora, consultarPaginaBitacora, eventoBitacora, guardarActividad, pendienteBitacora,
   prepararActividad, consultarActividadFecha, fechaActualMexico, mensajeRegistroDiario } from '../../lib/bitacoraAdministrativa'
 import type { ActividadAdministrativa, AreaBitacora, CursorBitacora, FiltroBitacora,
@@ -8,6 +9,7 @@ import type { ActividadAdministrativa, AreaBitacora, CursorBitacora, FiltroBitac
 import './bitacoraAdministrativa.css'
 
 const fecha = (v: string) => v.split('-').reverse().join('/')
+const filtrosAreaAdministrativos = ['todas', ...Object.keys(areasBitacora) as AreaBitacora[]] as const
 function ajustarAltura(campo: HTMLTextAreaElement | null) {
   if (!campo || campo.clientWidth === 0) return
   campo.style.height = 'auto'
@@ -150,6 +152,7 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
   const cursor = cursores[pagina] ?? null
   const clave = JSON.stringify([filtro, cursor, revision])
   const actual = vista?.clave === clave ? vista : null
+  const mesWord = filtro.mes || actual?.datos?.mes
   useEffect(() => () => { exportacion.current?.abort(); exportacion.current = null }, [])
   async function exportarWord() {
     const mes = filtro.mes || actual?.datos?.mes
@@ -185,19 +188,43 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
   function filtrar(cambio: Partial<FiltroBitacora>) {
     setFiltro(v => ({ ...v, ...cambio })); setPagina(0); setCursores([null])
   }
+  const seleccionarMes = <input type="month" disabled={exportando} value={mesWord ?? ''}
+    onChange={e => filtrar({ mes: e.target.value })} />
   return <section className="ba-historial" aria-labelledby={`${id}-titulo`}>
     <div className={admin ? 'ba-herramientas ba-herramientas-admin' : 'ba-herramientas'}>
-    <div className="ba-cabecera"><h2 id={`${id}-titulo`}>{admin ? 'Historial de actividades' : 'Relevantes'}</h2></div>
-    <div className="ba-filtros">
-      {!filtro.recientes && <label><span className={admin ? 'ba-etiqueta-sr' : undefined}>Mes y año</span><input type="month" disabled={exportando} value={filtro.mes || actual?.datos?.mes || ''} onChange={e => filtrar({ mes: e.target.value })} /></label>}
-      <label><span className={admin ? 'ba-etiqueta-sr' : undefined}>Área</span><select disabled={exportando} value={filtro.area} onChange={e => filtrar({ area: e.target.value as FiltroBitacora['area'] })}>
-        <option value="todas">Todas</option>
-        {Object.entries(areasBitacora).filter(([a]) => admin || a !== 'obra_civil').map(([a, n]) => <option key={a} value={a}>{n}</option>)}
-      </select></label>
-      {admin && <button type="button" className="boton-secundario" disabled={exportando} onClick={() => { setPagina(0); setCursores([null]); setRevision(n => n + 1) }}>Actualizar</button>}
-      {admin && <button type="button" className="boton-secundario ba-word" title="Descargar Word del mes y área seleccionados"
-        disabled={exportando || bloqueado || !(filtro.mes || actual?.datos?.mes)} onClick={() => { void exportarWord() }}>{exportando ? 'Preparando…' : 'Word'}</button>}
-    </div>
+      {admin && <div className="ba-filtros ba-filtros-admin">
+        <label className="ba-filtro-mes">
+          <span className="ba-etiqueta-sr">Mes y año</span>
+          <Calendar size={17} aria-hidden="true" />
+          {seleccionarMes}
+        </label>
+        <div className="ba-filtro-areas" role="group" aria-label="Área">
+          {filtrosAreaAdministrativos.map(area => <button key={area} type="button"
+            aria-pressed={filtro.area === area} disabled={exportando} onClick={() => filtrar({ area })}>
+            {area === 'todas' ? 'Todas' : areasBitacora[area]}
+          </button>)}
+        </div>
+        <div className="ba-filtro-acciones">
+          <button type="button" className="boton-secundario ba-filtro-actualizar" aria-label="Actualizar" title="Actualizar"
+            disabled={exportando} onClick={() => { setPagina(0); setCursores([null]); setRevision(n => n + 1) }}>
+            <RotateCw size={19} aria-hidden="true" />
+          </button>
+          <button type="button" className="boton-secundario ba-word" title="Descargar Word del mes y área seleccionados"
+            disabled={exportando || bloqueado || !mesWord} onClick={() => { void exportarWord() }}>
+            {exportando ? 'Preparando…' : 'Word'}
+          </button>
+        </div>
+      </div>}
+      <div className="ba-cabecera"><h2 id={`${id}-titulo`}>{admin ? 'Historial de actividades' : 'Relevantes'}</h2></div>
+      {admin && filtro.area === 'todas' && mesWord && <ImportarRelevantesLocal key={mesWord} mes={mesWord} />}
+      {!admin && <div className="ba-filtros">
+        {!filtro.recientes && <label>Mes y año{seleccionarMes}</label>}
+        <label>Área<select value={filtro.area} onChange={e => filtrar({ area: e.target.value as FiltroBitacora['area'] })}>
+          <option value="todas">Todas</option>
+          <option value="ptar">{areasBitacora.ptar}</option>
+          <option value="calderas">{areasBitacora.calderas}</option>
+        </select></label>
+      </div>}
     </div>
     {errorWord && <p className="mensaje-error" role="alert">{errorWord}</p>}
     {!actual ? <p role="status">Consultando actividades…</p> : actual.error ? <p className="mensaje-error" role="alert">{actual.error}</p>
