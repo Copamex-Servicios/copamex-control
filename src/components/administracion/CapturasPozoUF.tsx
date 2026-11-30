@@ -5,6 +5,7 @@ import { actualizarDatosUF } from '../../hooks/useUF'
 import { FormularioPozos } from '../pozos/FormularioPozos'
 import { FormularioUF } from '../uf/FormularioUF'
 import { MonitorConcesionPozos } from '../pozos/MonitorConcesionPozos'
+import { PaginacionHistorial } from '../diseno/PaginacionHistorial'
 import { validarCamposPozos } from '../../lib/pozos'
 import { validarCamposUF } from '../../lib/uf'
 import type { CamposPozos } from '../../lib/tiposPozos'
@@ -387,13 +388,13 @@ function CapturaMedicion({ cuenta, modulo }: { cuenta: string; modulo: Modulo })
             </tr>
           })}</tbody>
         </table></div>}
-      {(offsetHistorial > 0 || hayMasHistorial) && <div className="pozo-uf-paginacion">
-        <button type="button" className="boton-secundario" disabled={cargandoHistorial || offsetHistorial === 0}
-          onClick={() => { setCargandoHistorial(true); setErrorHistorial(''); setOffsetHistorial(n => Math.max(0, n - 7)) }}>Anterior</button>
-        <span>Página {Math.floor(offsetHistorial / 7) + 1}</span>
-        <button type="button" className="boton-secundario" disabled={cargandoHistorial || !hayMasHistorial}
-          onClick={() => { setCargandoHistorial(true); setErrorHistorial(''); setOffsetHistorial(n => n + 7) }}>Siguiente</button>
-      </div>}
+      {(offsetHistorial > 0 || hayMasHistorial) && <PaginacionHistorial
+        etiqueta={modulo === 'pozos' ? 'historial de Pozos' : 'historial de Ultrafiltración'}
+        pagina={Math.floor(offsetHistorial / 7)} hayAnterior={offsetHistorial > 0}
+        haySiguiente={hayMasHistorial} cargando={cargandoHistorial}
+        anterior={() => { setCargandoHistorial(true); setErrorHistorial(''); setOffsetHistorial(n => Math.max(0, n - 7)) }}
+        siguiente={() => { setCargandoHistorial(true); setErrorHistorial(''); setOffsetHistorial(n => n + 7) }}
+      />}
     </section>
 
   </div>
