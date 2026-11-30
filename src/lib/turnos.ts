@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { sincronizarAntesDeCerrarTurno } from './borradoresReporteServidor'
 import type { AreaOperativa, Operador, TipoTurno, TurnoOperativo } from './tiposTurno'
 
 export interface ContextoCuentaTurno {
@@ -168,6 +169,10 @@ export async function iniciarTurno(
     throw new ErrorTurnos('Selecciona el tipo de turno e identifica dos operadores distintos.')
   }
   try {
+    if (solicitud.turnoAnterior) {
+      await sincronizarAntesDeCerrarTurno({ cuenta: contexto.cuentaId, area: contexto.area, turnoId: solicitud.turnoAnterior })
+      comprobarCancelacion(signal)
+    }
     const { data, error } = await supabase.rpc('iniciar_turno_pareja_empleado', {
       p_id: solicitud.id,
       p_turno: solicitud.tipoTurno,
@@ -203,6 +208,8 @@ export async function cerrarTurno(
   if (!esUuid(id)) throw new ErrorTurnos('Indica un turno válido para cerrar.')
   const notasCierre = notas.trim() || null
   try {
+    await sincronizarAntesDeCerrarTurno({ cuenta: contexto.cuentaId, area: contexto.area, turnoId: id })
+    comprobarCancelacion(signal)
     const { data, error } = await supabase.rpc('cerrar_turno', {
       p_id: id, p_notas: notasCierre,
     }).abortSignal(signal).single()

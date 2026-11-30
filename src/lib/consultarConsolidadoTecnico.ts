@@ -2,6 +2,7 @@ import { consultarResumenesTecnicosPlanta } from './reportesTecnicosPlanta'
 import { exigirAdminRevision } from './revisionCapturas'
 import { agruparTecnicos, diasEnPeriodoTecnico } from './consolidadoTecnico'
 import { supabase } from './supabase'
+import { fechasMesCalderas } from './horasCalderasMensual'
 import { esFechaOperativa } from './turnos'
 import type { FiltrosPlanta } from './planta'
 import type { FilaTecnicaAdmin } from './revisionTecnica'
@@ -9,6 +10,17 @@ import type { AreaOperativa } from './tiposTurno'
 
 export const diasTecnicosPorPagina = 7
 const MILISEGUNDOS_POR_DIA = 86400000
+
+export async function consultarHorasCalderasMes(cuenta: string, mes: string, signal: AbortSignal) {
+  exigirAdminRevision(cuenta)
+  const [primerDia] = fechasMesCalderas(mes)
+  const { data, error } = await supabase.rpc('consultar_horas_calderas_mes', { p_mes: primerDia }).abortSignal(signal)
+  signal.throwIfAborted()
+  exigirAdminRevision(cuenta)
+  if (error?.code === 'PGRST202') throw new Error('Falta instalar la actualización de horas de Calderas.')
+  if (error) throw new Error('No se pudieron consultar las horas de Calderas. Intenta de nuevo.')
+  return data as unknown
+}
 
 function fechaHoyMexico(): string {
   const partes = new Intl.DateTimeFormat('en-CA', {

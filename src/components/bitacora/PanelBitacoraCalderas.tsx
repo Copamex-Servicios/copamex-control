@@ -20,6 +20,6 @@ export function PanelBitacoraCalderas({ activo = true }: { activo?: boolean }) {
     {datos.rol === 'admin' ? <div className="bc-contenido bc-consulta">
       {observaciones}
     </div> : <FormularioBitacoraCalderas key={`${datos.cuentaId}:${datos.turno?.id ?? 'sin-turno'}`} captura={captura}
-      observaciones={observaciones} />}
+      turnoTipo={datos.turno?.turno} observaciones={observaciones} />}
   </section>
 }

@@ -167,7 +167,11 @@ export function FormularioBitacoraPTAR({ captura, observaciones, nombresOperador
     </div>)}
     {operacion?.mensaje && operacion.mensaje !== 'Reporte técnico registrado. Solo Administración puede corregirlo.' && <p className="bpt-ayuda" role={operacion.estado === 'error' || (!captura.reporte && !operacion.guardando) ? 'alert' : 'status'}>{operacion.mensaje}</p>}
     {operacion?.borradorLocal && <p className="bpt-ayuda" role="status">
-      {operacion.borradorLocal === 'guardado' ? 'Borrador guardado.'
+      {operacion.borradorServidor === 'guardado' ? 'Borrador sincronizado.'
+        : operacion.borradorServidor === 'sincronizando' ? 'Sincronizando borrador…'
+        : operacion.borradorServidor === 'conflicto' ? 'Otra sesión cambió el borrador del servidor. Estos cambios no se sincronizaron.'
+        : operacion.borradorServidor === 'error' ? 'No se pudo sincronizar el borrador.'
+        : operacion.borradorLocal === 'guardado' ? 'Borrador guardado.'
         : operacion.borradorLocal === 'recuperado' ? 'Borrador recuperado.'
           : 'No se pudo guardar el borrador; guarda el reporte antes de salir.'}
       {' '}<button type="button" className="bc-descartar-borrador" disabled={operacion.guardando || !!operacion.pendiente}

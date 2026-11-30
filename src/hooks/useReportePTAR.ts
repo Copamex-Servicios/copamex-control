@@ -5,7 +5,9 @@ import { useAuthStore } from '../stores/authStore'
 import { useTurnoStore } from '../stores/turnoStore'
 import { borradorBitacoraPTAR } from '../lib/tiposBitacoraPTAR'
 import type { BorradorBitacoraPTAR } from '../lib/tiposBitacoraPTAR'
-import { eliminarBorradorBitacoraLocal, guardarBorradorBitacoraLocal, leerBorradorBitacoraLocal } from '../lib/borradoresBitacoraLocal'
+import { eliminarBorradorBitacoraLocal, guardarBorradorBitacoraLocal, leerBorradorBitacoraLocal, leerEstadoBorradorBitacoraLocal, normalizarBorradorBitacora } from '../lib/borradoresBitacoraLocal'
+import { cargarBorradorReporte, descartarBorradorReporte, programarBorradorReporte, retirarBorradorReporte, versionBorradorReporte } from '../lib/borradoresReporteServidor'
+import type { EstadoBorradorServidor } from '../lib/borradoresReporteServidor'
 import { consultarReportePTAR, enviarReportePTAR, ErrorReportePTAR, prepararDatosPTAR } from '../lib/bitacoraTecnicaPTAR'
 import type { EnvioReportePTAR, ReporteTecnicoPTAR } from '../lib/bitacoraTecnicaPTAR'
 
@@ -18,6 +20,8 @@ interface Captura {
   pendiente: EnvioReportePTAR | null
   mensaje: string | null
   borradorLocal: 'guardado' | 'recuperado' | 'error' | null
+  borradorServidor?: EstadoBorradorServidor
+  porSincronizar?: boolean
 }
 const nueva = (): Captura => ({ editando: false, borrador: borradorBitacoraPTAR(), reporte: null, estado: 'sin-consultar', guardando: false, pendiente: null, mensaje: null, borradorLocal: null })
 const vacia = nueva()
@@ -57,6 +61,12 @@ async function limitado<T>(accion: (signal: AbortSignal) => Promise<T>): Promise
   }
 }
 function sigue(cuentaId: string, g: number) { return cuentaActiva() === cuentaId && generacion === g }
+function sincronizar(clave: string, cuentaId: string, turnoId: string, borrador: BorradorBitacoraPTAR) {
+  const g = generacion
+  programarBorradorReporte({ cuenta: cuentaId, area: 'ptar', turnoId }, borrador,
+    () => prepararDatosPTAR(borrador),
+    borradorServidor => { if (sigue(cuentaId, g)) poner(clave, { borradorServidor, porSincronizar: false }) })
+}
 async function consultar(clave: string, cuentaId: string, turnoId: string) {
   if (cuentaActiva() !== cuentaId || useCapturas.getState().entradas[clave]?.guardando) return
   if (useCapturas.getState().entradas[clave]?.pendiente?.reporteId) return
@@ -64,13 +74,26 @@ async function consultar(clave: string, cuentaId: string, turnoId: string) {
   poner(clave, { estado: 'cargando' })
   try {
     const reporte = await limitado(signal => consultarReportePTAR(turnoId, signal))
+    const contexto = { cuenta: cuentaId, area: 'ptar' as const, turnoId }
+    const remoto = reporte ? undefined : await limitado(signal => cargarBorradorReporte(contexto,
+      AbortSignal.any([signal, AbortSignal.timeout(5000)]))).catch(() => undefined)
     if (!sigue(cuentaId, g)) return
-    if (reporte) eliminarBorradorBitacoraLocal('ptar', cuentaId, turnoId)
-    const borradorLocal = reporte ? null : leerBorradorBitacoraLocal('ptar', cuentaId, turnoId, borradorBitacoraPTAR())
+    if (reporte) {
+      eliminarBorradorBitacoraLocal('ptar', cuentaId, turnoId)
+      retirarBorradorReporte(contexto)
+    }
+    const local = reporte ? null : leerEstadoBorradorBitacoraLocal('ptar', cuentaId, turnoId, borradorBitacoraPTAR())
+    const borradorServidor = remoto?.borrador ? normalizarBorradorBitacora(borradorBitacoraPTAR(), remoto.borrador) : null
+    const coinciden = !!borradorServidor && (!local || JSON.stringify(local.borrador) === JSON.stringify(borradorServidor))
+    const porSincronizar = !!local && remoto !== undefined && !coinciden
+      && (remoto === null || remoto.version === local.versionServidor)
+    const estadoServidor = coinciden ? 'guardado' : local && remoto && !porSincronizar ? 'conflicto' : undefined
+    const borradorLocal = local?.borrador ?? borradorServidor
     const estadoLocal = useCapturas.getState().entradas[clave]?.borradorLocal
     poner(clave, { estado: 'listo', reporte, editando: false,
       ...(reporte ? { borrador: reporte.borrador, pendiente: null, mensaje: 'Reporte técnico registrado. Solo Administración puede corregirlo.', borradorLocal: null }
-        : { ...(borradorLocal ? { borrador: borradorLocal, borradorLocal: estadoLocal === 'guardado' ? 'guardado' as const : 'recuperado' as const } : {}), mensaje: null }) })
+        : { borrador: borradorLocal ?? borradorBitacoraPTAR(), borradorLocal: borradorLocal ? estadoLocal === 'guardado' ? 'guardado' : 'recuperado' : null,
+          borradorServidor: estadoServidor, porSincronizar, mensaje: null }) })
   } catch (error) {
     if (sigue(cuentaId, g)) {
       const borradorLocal = leerBorradorBitacoraLocal('ptar', cuentaId, turnoId, borradorBitacoraPTAR())
@@ -103,6 +126,12 @@ export function useReportePTAR(cuentaId: string | null, turnoRecibido: string | 
       void consultar(clave, cuentaId, turnoConsultado)
     }
   }, [clave, cuentaId, turnoConsultado])
+  const reporteServidor = ventana.contexto?.reporteId
+  useEffect(() => {
+    const estado = clave ? useCapturas.getState().entradas[clave] : undefined
+    if (reporteServidor && clave && cuentaId && turnoConsultado && estado?.estado === 'listo'
+      && !estado.reporte && !estado.guardando && !estado.pendiente) void consultar(clave, cuentaId, turnoConsultado)
+  }, [clave, cuentaId, turnoConsultado, reporteServidor])
 
   async function guardar() {
     if (!clave || !cuentaId || !turnoConsultado || cuentaActiva() !== cuentaId) return
@@ -124,6 +153,7 @@ export function useReportePTAR(cuentaId: string | null, turnoRecibido: string | 
       const reporte = await limitado(signal => enviarReportePTAR(envio, signal))
       if (sigue(cuentaId, g)) {
         eliminarBorradorBitacoraLocal('ptar', cuentaId, turnoConsultado)
+        retirarBorradorReporte({ cuenta: cuentaId, area: 'ptar', turnoId: turnoConsultado })
         poner(clave, { guardando: false, pendiente: null, reporte, editando: false, borrador: reporte.borrador, borradorLocal: null,
           mensaje: 'Reporte técnico guardado. Solo Administración puede corregirlo.' })
         return true as const
@@ -144,27 +174,54 @@ export function useReportePTAR(cuentaId: string | null, turnoRecibido: string | 
     }
   }
   const editable = !!clave && (!datos.reporte || datos.editando) && !datos.guardando && !datos.pendiente && datos.estado === 'listo' && habilitado
+  const puedeRespaldar = editable && !datos.reporte && ventana.puedeEditar
+  useEffect(() => {
+    if (!puedeRespaldar || !clave || !cuentaId || !turnoConsultado || !datos.porSincronizar) return
+    const actual = useCapturas.getState().entradas[clave]
+    if (actual?.porSincronizar) sincronizar(clave, cuentaId, turnoConsultado, actual.borrador)
+  }, [puedeRespaldar, clave, cuentaId, turnoConsultado, datos.porSincronizar])
   const puedeEditar = !!datos.reporte && datos.estado === 'listo' && ventana.disponible && ventana.puedeEditar && !datos.guardando && !datos.pendiente
   const sinEnviar = JSON.stringify(datos.borrador) !== JSON.stringify(datos.reporte?.borrador ?? borradorBitacoraPTAR())
-  const estadoDelReporte = ventana.estado && !habilitado && sinEnviar && !datos.pendiente
-    ? `${ventana.estado} · Los cambios sin enviar no se guardaron.` : ventana.estado
+  const estadoDelReporte = ventana.estado && !habilitado && sinEnviar && !datos.pendiente && datos.borradorServidor !== 'guardado'
+    ? `${ventana.estado} · Los cambios sin enviar no llegaron al servidor.` : ventana.estado
   return {
     ...datos, editable, puedeEditar, estadoDelReporte,
     mensaje: ventana.disponible && datos.mensaje?.includes('Solo Administración puede corregirlo.') ? null : datos.mensaje,
     editar: () => { if (clave && puedeEditar) poner(clave, { editando: true, mensaje: null }) },
-    descartarBorrador: () => {
+    descartarBorrador: async () => {
       if (!clave || !cuentaId || !turnoConsultado || !datos.borradorLocal || datos.guardando || datos.pendiente) return
-      if (typeof window !== 'undefined' && !window.confirm('¿Descartar el borrador guardado?')) return
+      const conflicto = datos.borradorServidor === 'conflicto'
+      if (typeof window !== 'undefined' && !window.confirm(conflicto
+        ? '¿Descartar los cambios locales y recuperar el borrador del servidor?' : '¿Descartar el borrador guardado?')) return
+      if (conflicto) {
+        retirarBorradorReporte({ cuenta: cuentaId, area: 'ptar', turnoId: turnoConsultado })
+        eliminarBorradorBitacoraLocal('ptar', cuentaId, turnoConsultado)
+        await consultar(clave, cuentaId, turnoConsultado)
+        return
+      }
+      if (!datos.reporte && ventana.disponible) {
+        const g = generacion
+        const estado = await descartarBorradorReporte({ cuenta: cuentaId, area: 'ptar', turnoId: turnoConsultado })
+        if (!sigue(cuentaId, g) || useCapturas.getState().entradas[clave]?.borrador !== datos.borrador) return
+        if (estado !== 'guardado' && estado !== 'local') {
+          poner(clave, { borradorServidor: estado, mensaje: 'No se pudo descartar el borrador del servidor.' })
+          return
+        }
+      }
       eliminarBorradorBitacoraLocal('ptar', cuentaId, turnoConsultado)
       const actual = useCapturas.getState().entradas[clave]
-      poner(clave, { borrador: actual?.reporte?.borrador ?? borradorBitacoraPTAR(), borradorLocal: null, editando: false, mensaje: null })
+      poner(clave, { borrador: actual?.reporte?.borrador ?? borradorBitacoraPTAR(), borradorLocal: null, borradorServidor: undefined, editando: false, mensaje: null })
     },
     puedeGuardar: !datos.guardando && datos.estado === 'listo' && (!!datos.pendiente || editable),
     cambiarBorrador: (cambio: (b: BorradorBitacoraPTAR) => BorradorBitacoraPTAR) => {
       if (clave && cuentaId && turnoConsultado && editable) {
         const borrador = cambio(useCapturas.getState().entradas[clave]?.borrador ?? borradorBitacoraPTAR())
-        const guardado = guardarBorradorBitacoraLocal('ptar', cuentaId, turnoConsultado, borrador)
+        const version = versionBorradorReporte({ cuenta: cuentaId, area: 'ptar', turnoId: turnoConsultado })
+        const guardado = guardarBorradorBitacoraLocal('ptar', cuentaId, turnoConsultado, borrador, version)
         poner(clave, { borrador, borradorLocal: guardado ? 'guardado' : 'error' })
+        if (puedeRespaldar && datos.borradorServidor !== 'conflicto') {
+          sincronizar(clave, cuentaId, turnoConsultado, borrador)
+        }
       }
     },
     guardar,

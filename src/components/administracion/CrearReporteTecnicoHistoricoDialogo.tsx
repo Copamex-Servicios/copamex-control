@@ -176,7 +176,7 @@ export function CrearReporteTecnicoHistoricoDialogo({ cuenta, fecha, area, turno
       if (!solicitud.current) {
         if (!listoParaCapturar || !operadorPrincipal || !operadorAcompanante) throw new Error('Escribe dos números de empleado válidos y distintos y presiona Enter para buscarlos antes de guardar.')
         const datos = area === 'calderas'
-          ? prepararDatosCalderas(borrador as BorradorBitacoraCalderas)
+          ? prepararDatosCalderas(borrador as BorradorBitacoraCalderas, undefined, turno)
           : prepararDatosPTAR(borrador as BorradorBitacoraPTAR)
         solicitud.current = {
           id: crypto.randomUUID(), area, turno,
@@ -277,7 +277,7 @@ export function CrearReporteTecnicoHistoricoDialogo({ cuenta, fecha, area, turno
                 }
                 return <div className="bc-panel"><FormularioBitacoraCalderas
                   completarAdministracion={{ guardando, confirmado, incierto, guardar: () => { void guardar() }, cerrar: () => salir(), contenidoFinal: null }}
-                  captura={capturaCalderas} observaciones={null} nombresOperadores={nombres} /></div>
+                  captura={capturaCalderas} turnoTipo={turno} observaciones={null} nombresOperadores={nombres} /></div>
               })()
               : area === 'ptar' && 'bombas' in borrador
                 ? (() => {

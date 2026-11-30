@@ -1,6 +1,7 @@
 import '../bitacora/historialFichaTecnica.css'
 import type { ReporteTecnicoCalderas } from '../../lib/bitacoraTecnicaCalderas'
-import { equiposAguaCalderas, equiposCalderas, pilasCalderas } from '../../lib/tiposBitacoraCalderas'
+import { equiposAguaCalderas, equiposCalderas, esCalderaConHoras, pilasCalderas } from '../../lib/tiposBitacoraCalderas'
+import { tieneHorasCaldera } from '../../lib/horasCalderas'
 import { fechaHoraBitacora } from '../../lib/formatoBitacora'
 import { Seccion, Estado, Dato } from './PresentacionReportePlanta'
 
@@ -26,6 +27,8 @@ export function DetalleReporteCalderasPlanta({ reporte }: { reporte: ReporteTecn
         <dl className="pcr-equipos">{equiposCalderas.map(e => <div className="pcr-equipo" key={e.id}>
           <dt>{e.nombre}</dt><dd>
             <Estado valor={b.equipos[e.id].estado} />
+            {esCalderaConHoras(e.id) && tieneHorasCaldera(b.horasCalderas[e.id]) &&
+              <span className="pcr-presion-equipo">Servicio {b.horasCalderas[e.id].servicio} h · Precalentamiento {b.horasCalderas[e.id].precalentamiento} h</span>}
             {e.id.startsWith('sulzer_') && <span className="pcr-presion-equipo">
               <span>Presión ({reporte.unidadCondensado})</span>
               <strong className={b.equipos[e.id].presion === '' ? 'pcr-vacio' : undefined}>{b.equipos[e.id].presion === '' ? 'Sin lectura' : b.equipos[e.id].presion}</strong>

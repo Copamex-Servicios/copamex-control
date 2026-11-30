@@ -5,8 +5,10 @@ import { mayusculasNota } from '../../lib/notasOperativas'
 import { CabeceraReporteTecnico } from './CabeceraReporteTecnico'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { equiposCalderas, pilasCalderas, equiposAguaCalderas } from '../../lib/tiposBitacoraCalderas'
+import { equiposCalderas, pilasCalderas, equiposAguaCalderas, esCalderaConHoras, estadosCalderaConHoras, estadosEquipoCalderas } from '../../lib/tiposBitacoraCalderas'
 import type { CampoCalderas, EstadoCalderas, EstadoCompresor, EstadoUFBitacora } from '../../lib/tiposBitacoraCalderas'
+import { duracionTurnoCalderas, estadoConHoras, estadoConOpcionHoras, tieneHorasCaldera } from '../../lib/horasCalderas'
+import type { TipoTurno } from '../../lib/tiposTurno'
 import type { useReporteCalderas } from '../../hooks/useReporteCalderas'
 
 const pestanas = [
@@ -25,7 +27,7 @@ function Apartado({ indice, activo, prefijo, children }: { indice: number; activ
 }
 type CamposFormulario = Pick<ReturnType<typeof useReporteCalderas>, 'borrador' | 'cambiarBorrador' | 'editable' | 'reporte' | 'unidadPresion'>
 type NavegacionCompletarAdmin = { guardando: boolean; confirmado: boolean; incierto: boolean; guardar: () => void; cerrar: () => void; contenidoFinal?: ReactNode }
-export function FormularioBitacoraCalderas({ captura, observaciones, nombresOperadores, completarAdministracion, ocultarHistorial = false }: { captura: ReturnType<typeof useReporteCalderas> | CamposFormulario; observaciones: ReactNode; nombresOperadores?: readonly string[]; completarAdministracion?: NavegacionCompletarAdmin; ocultarHistorial?: boolean }) {
+export function FormularioBitacoraCalderas({ captura, turnoTipo, observaciones, nombresOperadores, completarAdministracion, ocultarHistorial = false }: { captura: ReturnType<typeof useReporteCalderas> | CamposFormulario; turnoTipo?: TipoTurno; observaciones: ReactNode; nombresOperadores?: readonly string[]; completarAdministracion?: NavegacionCompletarAdmin; ocultarHistorial?: boolean }) {
   const prefijo = useId()
   const { raiz: raizValidacion, faltas: faltasValidacion, revisar: revisarValidacion, alCambiar: actualizarValidacion } = useValidacionReporte()
   const [activo, setActivo] = useState(0)
@@ -87,29 +89,68 @@ export function FormularioBitacoraCalderas({ captura, observaciones, nombresOper
       <div className="bc-grupos-equipos">
       {[{ nombre: 'Calderas', equipos: equiposCalderas.slice(0, 4) }, { nombre: 'Bombas Sulzer', equipos: equiposCalderas.slice(4) }].map(grupo =>
         <fieldset disabled={!habilitado} className="bc-equipos" key={grupo.nombre}><legend>{grupo.nombre}</legend>
-        <div className={`bc-equipo bc-equipo-encabezado${grupo.nombre === 'Calderas' ? ' bc-solo-estado' : ''}`} aria-hidden="true"><span>Equipo</span><span>Estado</span>{grupo.nombre !== 'Calderas' && <span>Presión ({captura.unidadPresion})</span>}</div>
-        {grupo.equipos.map(equipo => <div className={`bc-equipo${equipo.id.startsWith('caldera_') ? ' bc-solo-estado' : ''}`} role="group" aria-label={equipo.nombre} key={equipo.id}>
+        <div className={`bc-equipo bc-equipo-encabezado${grupo.nombre === 'Calderas' ? ' bc-solo-estado' : ''}`} aria-hidden="true">
+          <span>Equipo</span><span>Estado</span>
+          {grupo.nombre === 'Calderas' && captura.reporte?.versionFormato !== 1
+            ? <div className="bc-horas-caldera"><span>Horas en servicio</span><span>Precalentamiento</span></div>
+            : grupo.nombre !== 'Calderas' && <span>Presión ({captura.unidadPresion})</span>}
+        </div>
+        {grupo.equipos.map(equipo => {
+          const id = equipo.id, estadoActual = borrador.equipos[id].estado
+          const caldera = esCalderaConHoras(id), admiteHoras = caldera && captura.reporte?.versionFormato !== 1
+          const horas = caldera ? borrador.horasCalderas[id] : undefined
+          const horasAnteriores = caldera ? captura.reporte?.borrador.horasCalderas[id] : undefined
+          const estadoPasivo = estadoConOpcionHoras(estadoActual)
+          const cambiarHoras = (campo: 'servicio' | 'precalentamiento', valor: string) => {
+            if (!esCalderaConHoras(id)) return
+            setBorrador(b => {
+              const actual = b.horasCalderas[id]
+              const base = estadoPasivo && !actual.registrar ? { servicio: '0', precalentamiento: '0' } : actual
+              return { ...b, horasCalderas: { ...b.horasCalderas, [id]: { ...base, [campo]: valor, registrar: true } } }
+            })
+          }
+          return <div className={`bc-equipo${caldera ? ' bc-solo-estado' : ''}`} role="group" aria-label={equipo.nombre} key={equipo.id}>
           <h3>{equipo.nombre}</h3>
           <label className="bc-campo" htmlFor={`${prefijo}-${equipo.id}-estado`}><span className="bc-sr">Estado</span>
             <select aria-label={`Estado de ${equipo.nombre}`} id={`${prefijo}-${equipo.id}-estado`} value={borrador.equipos[equipo.id].estado}
               onChange={e => {
                 const estado = e.target.value as EstadoCalderas
-                setBorrador(b => ({ ...b, equipos: { ...b.equipos, [equipo.id]: {
+                setBorrador(b => {
+                  const historial = esCalderaConHoras(id) ? b.horasCalderas[id] : undefined
+                  const conservarHoras = historial && estadoConHoras(b.equipos[id].estado) && estadoConOpcionHoras(estado)
+                    && tieneHorasCaldera(historial)
+                  return { ...b,
+                    ...(conservarHoras ? { horasCalderas: { ...b.horasCalderas, [id]: {
+                      servicio: historial.servicio || '0', precalentamiento: historial.precalentamiento || '0', registrar: true,
+                    } } } : {}),
+                    equipos: { ...b.equipos, [equipo.id]: {
                   estado,
                   presion: equipo.id.startsWith('sulzer_')
                     ? estado === 'Reserva' || estado === 'Mantenimiento' ? '0'
                       : estado === 'Servicio' && b.equipos[equipo.id].estado === 'Servicio' ? b.equipos[equipo.id].presion : ''
                     : b.equipos[equipo.id].presion,
-                } } }))
+                } } }
+                })
               }}>
-              <option value="">Selecciona</option>{['Servicio', 'Reserva', 'Mantenimiento'].map(v => <option key={v}>{v}</option>)}
+              <option value="">Selecciona</option>{(admiteHoras ? estadosCalderaConHoras : estadosEquipoCalderas).map(v => <option key={v} value={v}>{admiteHoras && v === 'Servicio' ? 'En servicio' : v}</option>)}
             </select></label>
           {equipo.id.startsWith('sulzer_') && <label className="bc-campo" htmlFor={`${prefijo}-${equipo.id}-presion`}><span className="bc-sr">Presión</span>
             <span className="bc-control-unidad"><input aria-label={`Presión de ${equipo.nombre}, ${captura.unidadPresion}`} id={`${prefijo}-${equipo.id}-presion`} type="number" step="any" inputMode="decimal" aria-describedby={captura.reporte?.versionFormato === 1 ? `${prefijo}-unidades` : undefined}
               disabled={!habilitado || borrador.equipos[equipo.id].estado !== 'Servicio'}
               value={borrador.equipos[equipo.id].presion} onChange={e => setBorrador(b => ({ ...b, equipos: { ...b.equipos, [equipo.id]: { ...b.equipos[equipo.id], presion: e.target.value } } }))} /><span className="bc-unidad" aria-hidden="true">{captura.unidadPresion}</span></span>
           </label>}
-        </div>)}
+          {admiteHoras && horas && <div className="bc-horas-caldera">
+            {([['servicio', 'Horas en servicio'], ['precalentamiento', 'Horas en precalentamiento']] as const).map(([campo, etiqueta]) =>
+              <label className="bc-campo" key={campo}><span>{etiqueta}</span>
+                <span className="bc-control-unidad"><input type="number" min="0" max={turnoTipo ? duracionTurnoCalderas[turnoTipo] : 10} step="any" inputMode="decimal"
+                  aria-label={`${equipo.nombre} · ${etiqueta} (h)`} disabled={!habilitado || !estadoActual}
+                  value={estadoPasivo && !horas.registrar ? horasAnteriores?.[campo] ?? (captura.reporte ? '' : '0') : horas[campo]}
+                  required={!!estadoActual && (estadoPasivo ? horas.registrar
+                    : !captura.reporte || estadoActual === 'Precalentamiento' || tieneHorasCaldera(horas))}
+                  onChange={e => cambiarHoras(campo, e.target.value)} /><span className="bc-unidad" aria-hidden="true">h</span></span>
+              </label>)}
+          </div>}
+        </div>})}
       </fieldset>)}
       </div>
     </Apartado>
@@ -189,7 +230,11 @@ export function FormularioBitacoraCalderas({ captura, observaciones, nombresOper
     <Apartado indice={6} activo={activo} prefijo={prefijo}>{observaciones}</Apartado>
     {operacion?.mensaje && operacion.mensaje !== 'Reporte técnico registrado. Solo Administración puede corregirlo.' && <p className="bc-ayuda" role={operacion.estado === 'error' || (!captura.reporte && !operacion.guardando) ? 'alert' : 'status'}>{operacion.mensaje}</p>}
     {operacion?.borradorLocal && <p className="bc-ayuda" role="status">
-      {operacion.borradorLocal === 'guardado' ? 'Borrador guardado.'
+      {operacion.borradorServidor === 'guardado' ? 'Borrador sincronizado.'
+        : operacion.borradorServidor === 'sincronizando' ? 'Sincronizando borrador…'
+        : operacion.borradorServidor === 'conflicto' ? 'Otra sesión cambió el borrador del servidor. Estos cambios no se sincronizaron.'
+        : operacion.borradorServidor === 'error' ? 'No se pudo sincronizar el borrador.'
+        : operacion.borradorLocal === 'guardado' ? 'Borrador guardado.'
         : operacion.borradorLocal === 'recuperado' ? 'Borrador recuperado.'
           : 'No se pudo guardar el borrador; guarda el reporte antes de salir.'}
       {' '}<button type="button" className="bc-descartar-borrador" disabled={operacion.guardando || !!operacion.pendiente}

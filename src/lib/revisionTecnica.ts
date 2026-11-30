@@ -9,9 +9,10 @@ import { leerReportePTAR } from './bitacoraTecnicaPTAR'
 import type { ReporteTecnicoPTAR } from './bitacoraTecnicaPTAR'
 import { equiposCalderas, pilasCalderas, equiposAguaCalderas } from './tiposBitacoraCalderas'
 import type { BorradorBitacoraCalderas } from './tiposBitacoraCalderas'
+import { prepararHorasCaldera } from './horasCalderas'
 import { medicionesBitacoraPTAR, bombasBitacoraPTAR, prensasBitacoraPTAR, normalizarVelocidadesPrensas } from './tiposBitacoraPTAR'
 import type { BorradorBitacoraPTAR } from './tiposBitacoraPTAR'
-import type { AreaOperativa } from './tiposTurno'
+import type { AreaOperativa, TipoTurno } from './tiposTurno'
 
 export type FilaTecnicaAdmin = ResumenReporteCalderas & { area: AreaOperativa }
 export type DetalleTecnicoAdmin = { area: 'calderas'; reporte: ReporteTecnicoCalderas; fila: FilaTecnicaAdmin }
@@ -77,13 +78,14 @@ function numero(v: string) {
   if (!Number.isFinite(n) || decimalCanonico(v.trim()) !== decimalCanonico(String(n))) throw new Error('Una medición no puede enviarse sin perder precisión. Revisa el valor antes de corregir.')
   return n
 }
-function datosCalderas(b: BorradorBitacoraCalderas, formato: 1 | 2) {
+function datosCalderas(b: BorradorBitacoraCalderas, formato: 1 | 2, original: BorradorBitacoraCalderas, turno: TipoTurno) {
   if (equiposCalderas.some(e => e.id.startsWith('caldera_') && b.equipos[e.id].presion.trim())) throw new Error('Las Calderas no registran presión.')
   const datos: Record<string, unknown> = {
     mediciones: Object.fromEntries(Object.entries(b.mediciones).map(([k, v]) => [k, numero(v)])),
     equipos: Object.fromEntries(equiposCalderas.map(e => [e.id, { estado: texto(b.equipos[e.id].estado),
       presion: formato === 2 && b.reporteRelevante && e.id.startsWith('sulzer_') && ['Reserva', 'Mantenimiento'].includes(b.equipos[e.id].estado)
-        ? 0 : numero(b.equipos[e.id].presion) }])),
+        ? 0 : numero(b.equipos[e.id].presion),
+      ...(formato === 2 ? prepararHorasCaldera(e.id, e.nombre, b, original, turno) : {}) }])),
     pilas: Object.fromEntries(pilasCalderas.map(p => [p.id, { nivel: numero(b.pilas[p.id].nivel), bomba: texto(b.pilas[p.id].bomba), presion: numero(b.pilas[p.id].presion) }])),
     compresores: Object.fromEntries(Object.entries(b.compresores).map(([k, v]) => [k, texto(v)])), estadoUF: texto(b.estadoUF), comentariosUF: normalizarNota(b.comentariosUF),
   }
@@ -111,7 +113,7 @@ export function prepararCorreccionTecnica(cuenta: string, detalle: DetalleTecnic
   if (b.reporteRelevante.trim().length > 4000 || (!relevante && !!original.reporteRelevante)) throw new Error('El reporte relevante del turno es obligatorio (hasta 4,000 caracteres).')
   if (legadoCalderas && b.reporteRelevante !== original.reporteRelevante) throw new Error('La RPC original conserva el reporte relevante del formato 1.')
   if (legadoCalderas && 'servicioAgua' in b && 'servicioAgua' in original && equiposAguaCalderas.some(e => b.servicioAgua[e.id] !== original.servicioAgua[e.id])) throw new Error('El formato 1 no permite modificar selecciones en servicio.')
-  const datos = detalle.area === 'calderas' && 'equipos' in b ? datosCalderas(b, detalle.reporte.versionFormato)
+  const datos = detalle.area === 'calderas' && 'equipos' in b ? datosCalderas(b, detalle.reporte.versionFormato, detalle.reporte.borrador, detalle.fila.turno)
     : detalle.area === 'ptar' && 'bombas' in b ? datosPTAR(b) : null
   if (detalle.area === 'calderas' && 'comentariosCompresores' in b && 'comentariosCompresores' in original) {
     const comentario = normalizarNota(b.comentariosCompresores)

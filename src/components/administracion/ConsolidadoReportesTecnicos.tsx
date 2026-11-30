@@ -1,5 +1,8 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { consultarDiasTecnicos, diasTecnicosPorPagina } from '../../lib/consultarConsolidadoTecnico'
+import { Calendar, Download } from 'lucide-react'
+import { consultarDiasTecnicos, consultarHorasCalderasMes, diasTecnicosPorPagina } from '../../lib/consultarConsolidadoTecnico'
+import { fechaActualMexico } from '../../lib/bitacoraAdministrativa'
+import { crearXlsxHorasCalderas } from '../../lib/horasCalderasMensual'
 import { diasEnPeriodoTecnico, nombreAreaTecnica, nombreTurnoTecnico, seleccionarTecnicos, turnosConsolidado, validarConsolidado } from '../../lib/consolidadoTecnico'
 import type { DiaTecnico } from '../../lib/consolidadoTecnico'
 import { consultarTecnicoAdmin } from '../../lib/revisionTecnica'
@@ -30,6 +33,58 @@ function turnoTerminado(fechaOperativa: string, turno: TipoTurno): boolean {
   const valor = (tipo: string) => Number(partes.find(parte => parte.type === tipo)?.value)
   const instanteActual = Date.UTC(valor('year'), valor('month') - 1, valor('day'), valor('hour'), valor('minute'))
   return instanteActual >= instanteFin
+}
+
+function ExportarHorasCalderas({ cuenta }: { cuenta: string }) {
+  const [mes, setMes] = useState(() => fechaActualMexico().slice(0, 7))
+  const [exportando, setExportando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const peticion = useRef<AbortController | null>(null)
+  const id = useId()
+  const mesActual = fechaActualMexico().slice(0, 7)
+
+  useEffect(() => () => { peticion.current?.abort(); peticion.current = null }, [cuenta])
+
+  async function exportar() {
+    if (peticion.current || !mes || mes > mesActual) return
+    const control = new AbortController()
+    const limite = window.setTimeout(() => control.abort(), 25000)
+    peticion.current = control
+    setError(null)
+    setExportando(true)
+    try {
+      const datos = await consultarHorasCalderasMes(cuenta, mes, control.signal)
+      control.signal.throwIfAborted()
+      exigirAdminRevision(cuenta)
+      const bytes = crearXlsxHorasCalderas(mes, datos)
+      const contenido = new ArrayBuffer(bytes.byteLength)
+      new Uint8Array(contenido).set(bytes)
+      descargarArchivo(new Blob([contenido], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Horas de calderas ${mes}.xlsx`)
+    } catch (e) {
+      if (peticion.current === control) setError(control.signal.aborted ? 'La consulta tardó demasiado. Intenta de nuevo.'
+        : e instanceof Error ? e.message : 'No se pudo generar el Excel.')
+    } finally {
+      window.clearTimeout(limite)
+      if (peticion.current === control) { peticion.current = null; setExportando(false) }
+    }
+  }
+
+  return <section className="ct-horas-calderas" aria-labelledby={id}>
+    <div className="ct-horas-opciones">
+      <h2 id={id}>Horas en calderas</h2>
+      <div className="ct-horas-periodo">
+        <Calendar size={16} aria-hidden="true" />
+        <input type="month" aria-label="Periodo de horas de Calderas" value={mes} max={mesActual}
+          disabled={exportando} onChange={e => { setMes(e.currentTarget.value); setError(null) }} />
+      </div>
+      <button type="button" className="boton-primario ct-descargar-horas" disabled={exportando || !mes || mes > mesActual}
+        onClick={() => { void exportar() }}>
+        <Download size={16} aria-hidden="true" />
+        {exportando ? 'Generando Excel…' : 'Descargar Excel'}
+      </button>
+    </div>
+    {error && <p className="mensaje-error" role="alert">{error}</p>}
+  </section>
 }
 
 export function ConsolidadoReportesTecnicos({ cuenta, filtros, corregir }: Props) {
@@ -66,6 +121,7 @@ export function ConsolidadoReportesTecnicos({ cuenta, filtros, corregir }: Props
           setPagina(Math.floor(diasAtras / diasTecnicosPorPagina))
           setDiaAbierto(null)
         }} /></label>
+      <ExportarHorasCalderas key={cuenta} cuenta={cuenta} />
     </div>
     {actual?.error ? <p className="mensaje-error" role="alert">{actual.error}</p> : !actual?.dias ? <p role="status">Consultando disponibilidad de los tres turnos…</p> : <>
       {actual.dias.length > 0 && <div className={`ct-lista-cabecera${filtros.area === 'todas' ? '' : ' ct-lista-una-area'}`} aria-hidden="true">

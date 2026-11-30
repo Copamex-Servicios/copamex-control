@@ -6,6 +6,28 @@
 .co-layout .consolidado-tecnico .ct-ir-fecha { display:flex; align-items:center; gap:8px; color:#536783; font-size:13px; font-weight:600; white-space:nowrap; }
 .co-layout .consolidado-tecnico .ct-ir-fecha input { box-sizing:border-box; min-height:36px; min-width:148px; padding:6px 9px; border:1px solid var(--co-border); border-radius:7px; background:#fff; color:var(--co-text); font:inherit; font-weight:500; }
 .co-layout .consolidado-tecnico .ct-ir-fecha input:disabled { background:#f7f9fc; color:#71809a; }
+.co-layout .consolidado-tecnico .ct-horas-calderas { min-width:0; display:grid; gap:6px; }
+.co-layout .consolidado-tecnico .ct-horas-opciones { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:14px; }
+.co-layout .consolidado-tecnico .ct-horas-opciones h2 { font-size:15px; }
+.co-layout .consolidado-tecnico .ct-horas-periodo { position:relative; display:flex; align-items:center; max-width:100%; }
+.co-layout .consolidado-tecnico .ct-horas-periodo svg {
+  position:absolute; inset-inline-start:10px; color:var(--co-primary); pointer-events:none;
+}
+.co-layout .consolidado-tecnico .ct-horas-periodo input {
+  min-height:40px; min-width:0; max-width:100%; padding:7px 10px 7px 33px;
+  border:1px solid #b8c9e1; border-radius:10px; background:#fff; color:var(--co-text);
+  font:inherit; font-weight:600;
+}
+.co-layout .consolidado-tecnico .ct-horas-periodo input::-webkit-calendar-picker-indicator {
+  position:absolute; inset-inline-start:6px; inset-block-start:0; width:24px; height:100%; margin:0; padding:0;
+  opacity:0; cursor:pointer;
+}
+.co-layout .consolidado-tecnico .ct-descargar-horas {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:40px; padding:7px 13px; border:1px solid #184eaa; border-radius:10px;
+  background:#184eaa; color:#fff; font:inherit; font-weight:700;
+}
+.co-layout .consolidado-tecnico .ct-descargar-horas:hover:not(:disabled) { background:#123e8b; border-color:#123e8b; }
 .co-layout .consolidado-tecnico :is(.ct-lista-cabecera,.ct-fila-dia) { display:grid; grid-template-columns:130px minmax(0,1fr) minmax(0,1fr) 78px; align-items:center; gap:16px; }
 .co-layout .consolidado-tecnico :is(.ct-lista-cabecera.ct-lista-una-area,.ct-fila-dia.ct-fila-una-area) { grid-template-columns:130px minmax(0,1fr) 78px; }
 .co-layout .consolidado-tecnico .ct-lista-cabecera { padding:4px 16px 7px; color:#536783; font-size:12px; }

@@ -4,6 +4,8 @@ import { supabase } from './supabase'
 import { mayusculasNota, normalizarNota } from './notasOperativas'
 import { consultarResumenesTecnicosPlanta } from './reportesTecnicosPlanta'
 import { borradorBitacoraCalderas, equiposCalderas, pilasCalderas, equiposAguaCalderas } from './tiposBitacoraCalderas'
+import { esCalderaConHoras, estadosCalderaConHoras, estadosEquipoCalderas } from './tiposBitacoraCalderas'
+import { prepararHorasCaldera } from './horasCalderas'
 import type { BorradorBitacoraCalderas } from './tiposBitacoraCalderas'
 import { esFechaOperativa, esTipoTurno } from './turnos'
 import type { TipoTurno } from './tiposTurno'
@@ -84,7 +86,12 @@ export function leerReporteCalderas(snapshot: unknown, turnoId: string): Reporte
     const e = equipos.find(e => e.equipo === equipo.id)
     if (!e || (equipo.id.startsWith('caldera_') && (e.presion !== null || e.presion_unidad !== null))
       || (equipo.id.startsWith('sulzer_') && e.presion_unidad !== unidadCondensado)) throw new ErrorReporteCalderas('Revisa las unidades del reporte técnico.')
-    borrador.equipos[equipo.id] = { estado: opcion(e.estado, ['Servicio', 'Reserva', 'Mantenimiento']), presion: numero(e.presion) }
+    const caldera = esCalderaConHoras(equipo.id)
+    borrador.equipos[equipo.id] = { estado: opcion(e.estado, caldera ? estadosCalderaConHoras : estadosEquipoCalderas), presion: numero(e.presion) }
+    if (caldera) {
+      const servicio = numero(e.horas_servicio ?? null), precalentamiento = numero(e.horas_precalentamiento ?? null)
+      borrador.horasCalderas[equipo.id] = { servicio, precalentamiento, registrar: Number(servicio) > 0 || Number(precalentamiento) > 0 }
+    }
   }
   for (const n of ['1', '2', '3', '4'] as const) {
     const e = equipos.find(e => e.equipo === `compresor_${n}`)
@@ -101,7 +108,7 @@ export function leerReporteCalderas(snapshot: unknown, turnoId: string): Reporte
 }
 
 // Enviar decimales como texto evita redondearlos en JavaScript. PostgreSQL normaliza NULL y cero.
-export function prepararDatosCalderas(b: BorradorBitacoraCalderas, original?: BorradorBitacoraCalderas) {
+export function prepararDatosCalderas(b: BorradorBitacoraCalderas, original?: BorradorBitacoraCalderas, turno?: TipoTurno) {
   const reportesOperadores = prepararReportesIndividuales(b.reportesOperadores)
   if (!b.reporteRelevante.trim() || mayusculasNota(b.reporteRelevante).trim().length > 4000) throw new ErrorReporteCalderas('Escribe el reporte relevante del turno (hasta 4,000 caracteres).')
   if (normalizarNota(b.comentariosPilas).length > 4000) throw new ErrorReporteCalderas('Los comentarios de Pilas de suministro admiten hasta 4,000 caracteres.')
@@ -117,8 +124,10 @@ export function prepararDatosCalderas(b: BorradorBitacoraCalderas, original?: Bo
   }
   const equipos = Object.fromEntries(equiposCalderas.map(e => {
     if (e.id.startsWith('caldera_') && b.equipos[e.id].presion.trim()) throw new ErrorReporteCalderas('Las Calderas no registran presión.')
-    return [e.id, { estado: estado(b.equipos[e.id].estado, ['Servicio', 'Reserva', 'Mantenimiento'], `Estado de ${e.nombre}`),
-      presion: e.id.startsWith('sulzer_') ? b.equipos[e.id].estado === 'Servicio' ? medir(b.equipos[e.id].presion, `Presión de ${e.nombre}`) : '0' : null }]
+    const estadoEquipo = estado(b.equipos[e.id].estado, esCalderaConHoras(e.id) ? estadosCalderaConHoras : estadosEquipoCalderas, `Estado de ${e.nombre}`)
+    return [e.id, { estado: estadoEquipo,
+      presion: e.id.startsWith('sulzer_') ? estadoEquipo === 'Servicio' ? medir(b.equipos[e.id].presion, `Presión de ${e.nombre}`) : '0' : null,
+      ...prepararHorasCaldera(e.id, e.nombre, b, original, turno) }]
   }))
   const mediciones = Object.fromEntries(Object.entries(b.mediciones).map(([k, v]) => {
     // Los reportes anteriores no tenían dureza: si sigue vacía al corregirlos, conservar NULL.

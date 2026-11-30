@@ -110,6 +110,7 @@ test('notas opcionales se preparan como NA o mayúsculas sin completar medicione
  b.reporteRelevante='reporte del turno';b.estadoUF='Servicio'
  for(const k of Object.keys(b.mediciones))b.mediciones[k]='1'
  for(const e of t.equiposCalderas)b.equipos[e.id]={estado:'Servicio',presion:e.id.startsWith('sulzer_')?'1':''}
+ for(const {id} of t.calderasConHoras)b.horasCalderas[id]={servicio:'8',precalentamiento:'0',registrar:false}
  for(const p of t.pilasCalderas)b.pilas[p.id]={nivel:'1',presion:'1',bomba:p.bombas[0]}
  for(const k of Object.keys(b.compresores))b.compresores[k]='Servicio'
  const d=calderas.prepararDatosCalderas(b)

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { consultarPendientesTecnicos } from '../../lib/reporteOperativo'
 import type { PendienteTecnico } from '../../lib/reporteOperativo'
+import { consultarBorradorReporte } from '../../lib/borradoresReporteServidor'
+import { normalizarBorradorBitacora } from '../../lib/borradoresBitacoraLocal'
 import type { FiltrosPlanta } from '../../lib/planta'
 import { nombresTurno } from '../../lib/planta'
 import type { FilaTecnicaAdmin } from '../../lib/revisionTecnica'
@@ -60,20 +62,39 @@ export function PendientesTecnicos({ cuenta, filtros, corregir, actualizar }: { 
 }
 export function CompletarPendiente({ cuenta, turno, cerrar }: { cuenta: string; turno: PendienteTecnico; cerrar: () => void }) {
   const [borrador,setBorrador] = useState(() => turno.area==='calderas' ? borradorBitacoraCalderas() : borradorBitacoraPTAR())
+  const [carga, setCarga] = useState<'consultando' | 'listo' | 'error'>('consultando')
+  const [intento, setIntento] = useState(0)
   const [guardando,setGuardando] = useState(false), [mensaje,setMensaje] = useState<string | null>(null)
   const [confirmado,setConfirmado] = useState(false), [incierto,setIncierto] = useState(false)
   const pendiente = useRef<{ area:'calderas'; envio:EnvioReporteCalderas } | { area:'ptar'; envio:EnvioReportePTAR } | null>(null)
   const ocupado = useRef(false)
   const peticion = useRef<AbortController | null>(null)
   useEffect(() => () => peticion.current?.abort(), [])
+  const { area, turno_id: turnoId } = turno
+  useEffect(() => {
+    const control = new AbortController()
+    void consultarBorradorReporte({ cuenta, area, turnoId }, AbortSignal.any([control.signal, AbortSignal.timeout(10000)]), true)
+      .then(resultado => {
+        if (control.signal.aborted) return
+        if (resultado?.borrador) {
+          const plantilla = area === 'calderas' ? borradorBitacoraCalderas() : borradorBitacoraPTAR()
+          const previo = normalizarBorradorBitacora(plantilla, resultado.borrador)
+          if (!previo) throw new Error('Borrador inválido.')
+          setBorrador(previo)
+        }
+        setCarga('listo')
+      })
+      .catch(() => { if (!control.signal.aborted) setCarga('error') })
+    return () => control.abort()
+  }, [cuenta, area, turnoId, intento])
   async function guardar() {
-    if (ocupado.current || confirmado) return
+    if (carga !== 'listo' || ocupado.current || confirmado) return
     ocupado.current=true; setGuardando(true);setMensaje(null)
     const control = new AbortController(); peticion.current = control
     const limite = window.setTimeout(() => control.abort(), 25000)
     try {
       if (!pendiente.current) pendiente.current = 'equipos' in borrador
-        ? { area:'calderas',envio:{ id:crypto.randomUUID(),turnoId:turno.turno_id,cuentaId:cuenta,operativo:true,supervisor:true,datos:prepararDatosCalderas(borrador) } }
+        ? { area:'calderas',envio:{ id:crypto.randomUUID(),turnoId:turno.turno_id,cuentaId:cuenta,operativo:true,supervisor:true,datos:prepararDatosCalderas(borrador, undefined, turno.turno) } }
         : { area:'ptar',envio:{ id:crypto.randomUUID(),turnoId:turno.turno_id,cuentaId:cuenta,operativo:true,supervisor:true,datos:prepararDatosPTAR(borrador) } }
       const p=pendiente.current
       if (p.area==='calderas') await enviarReporteCalderas(p.envio,control.signal)
@@ -86,8 +107,15 @@ export function CompletarPendiente({ cuenta, turno, cerrar }: { cuenta: string; 
     } finally { window.clearTimeout(limite);peticion.current=null;ocupado.current=false;setGuardando(false) }
   }
   const editable=!guardando && !incierto && !confirmado
+  if (carga !== 'listo') return <div>
+    {carga === 'consultando' ? <p role="status">Consultando borrador del turno…</p> : <>
+      <p role="alert">No se pudo recuperar el borrador del turno.</p>
+      <button type="button" className="boton-secundario" onClick={() => { setCarga('consultando'); setIntento(n => n + 1) }}>Reintentar</button>
+    </>}
+    <button type="button" className="boton-secundario" onClick={cerrar}>Cerrar</button>
+  </div>
   return <div aria-busy={guardando || incierto}><p>{turno.fecha_operativa.split('-').reverse().join('/')} · {turno.area === 'ptar' ? 'PTAR' : 'Calderas'} · {nombresTurno[turno.turno]}</p>
-    {'equipos' in borrador ? <div className="bc-panel"><FormularioBitacoraCalderas completarAdministracion={{ guardando, confirmado, incierto, guardar: () => { void guardar() }, cerrar }} captura={{ borrador,reporte:null,editable,unidadPresion:'kg/cm²',
+    {'equipos' in borrador ? <div className="bc-panel"><FormularioBitacoraCalderas turnoTipo={turno.turno} completarAdministracion={{ guardando, confirmado, incierto, guardar: () => { void guardar() }, cerrar }} captura={{ borrador,reporte:null,editable,unidadPresion:'kg/cm²',
       cambiarBorrador: cambiar => { if(editable) setBorrador(b => 'equipos' in b ? cambiar(b) : b) } }} observaciones={null} nombresOperadores={turno.operador_acompanante ? [turno.operador, turno.operador_acompanante] : undefined} /></div>
       : <div className="bpt-panel"><FormularioBitacoraPTAR completarAdministracion={{ guardando, confirmado, incierto, guardar: () => { void guardar() }, cerrar }} captura={{ borrador,reporte:null,editable,
         cambiarBorrador: cambiar => { if(editable) setBorrador(b => 'bombas' in b ? cambiar(b) : b) } }} turnoTipo={turno.turno} observaciones={null} nombresOperadores={turno.operador_acompanante ? [turno.operador, turno.operador_acompanante] : undefined} /></div>}
