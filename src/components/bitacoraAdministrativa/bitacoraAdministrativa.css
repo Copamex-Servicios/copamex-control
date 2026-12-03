@@ -64,6 +64,9 @@
 .co-layout :is(.ba-pendiente,.ba-editando,.ba-vacio) { font-size:14px; line-height:1.5; }
 .co-layout .ba-pendiente { color:#78520b; }
 .co-layout .ba-editando { margin:0 0 12px; font-weight:600; }
+.co-layout .ba-actividad-duplicada { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:8px; }
+.co-layout .ba-actividad-duplicada p { margin:0; color:#b42318; font-size:14px; line-height:1.5; font-weight:600; }
+.co-layout .ba-actividad-duplicada .ba-editar-directo { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
 @media(max-width:650px) {
  .co-layout :is(.ba-captura,.ba-historial) { padding:16px; }
  .co-layout .ba-captura-fila,.co-layout .ba-captura fieldset,.co-layout .ba-lista li { grid-template-columns:minmax(0,1fr); }

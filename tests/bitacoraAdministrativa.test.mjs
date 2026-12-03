@@ -174,7 +174,7 @@ test('disponibilidad diaria usa fecha del servidor en México y consulta por ár
 })
 test('rechazo diario libera el pendiente y explica usar Corregir; conserva el reintento cuando no hay confirmación', async () => {
   const s = servicio.prepararActividad('ptar','No sobrescribir',null)
-  responder = () => ({data:null,error:{code:'23505',message:servicio.mensajeRegistroDiario}})
-  await assert.rejects(servicio.guardarActividad(s),/Usa Corregir en el historial/)
+  responder = () => ({data:null,error:{code:'23505',message:'Ya existe una actividad para esta fecha y área. Usa Corregir en el historial.'}})
+  await assert.rejects(servicio.guardarActividad(s),/Usa editar en el historial\./)
   assert.equal(servicio.pendienteBitacora(),null)
 })

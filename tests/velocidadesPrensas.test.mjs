@@ -3,6 +3,7 @@ import test, {before, after} from 'node:test'
 import assert from 'node:assert/strict'
 import {createServer} from 'vite'
 import {borradorBitacoraPTAR, medicionesBitacoraPTAR, normalizarVelocidadesPrensas} from '../src/lib/tiposBitacoraPTAR.ts'
+import {borradorBitacoraCalderas} from '../src/lib/tiposBitacoraCalderas.ts'
 let server, servicio, revision, store
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`
 function borrador(){
@@ -44,4 +45,28 @@ test('corrección administrativa incluye cambios y borrado explícito con revisi
  assert.equal(s.rpc,'corregir_bitacora_ptar_admin_v2');assert.deepEqual(s.datos.velocidadesPrensas,{Essity:null,Nalco:null})
  b.velocidadesPrensas={Essity:'12.5',Nalco:'0'};assert.deepEqual(revision.prepararCorreccionTecnica(id(1),detalle,b,'Corrección').datos.velocidadesPrensas,{Essity:12.5,Nalco:0})
  b.velocidadesPrensas={Essity:'-1',Nalco:''};assert.throws(()=>revision.prepararCorreccionTecnica(id(1),detalle,b,'Corrección'),/velocidad válida/)
+})
+
+test('corrección administrativa de Calderas envía las horas como números y conserva la ausencia histórica', () => {
+ const original = borradorBitacoraCalderas()
+ original.reporteRelevante = 'TURNO EN ORDEN'
+ original.equipos.caldera_2.estado = 'Servicio'
+ original.equipos.caldera_3.estado = 'Reserva'
+ original.horasCalderas.caldera_2 = { servicio: '0.5', precalentamiento: '0', registrar: false }
+ const borrador = structuredClone(original)
+ borrador.horasCalderas.caldera_2.servicio = '8'
+ const detalle = {
+   area: 'calderas',
+   reporte: { id: id(2), versionFormato: 2, revision: 0, borrador: original },
+   fila: { turno: 'dia' },
+ }
+ const solicitud = revision.prepararCorreccionTecnica(id(1), detalle, borrador, 'Corregir horas')
+ assert.equal(solicitud.rpc, 'corregir_bitacora_calderas_admin_v3')
+ assert.deepEqual(solicitud.datos.equipos.caldera_2, { estado: 'Servicio', presion: null, horasServicio: 8, horasPrecalentamiento: 0 })
+ assert.deepEqual(solicitud.datos.equipos.caldera_3, { estado: 'Reserva', presion: null })
+ assert.equal(original.horasCalderas.caldera_2.servicio, '0.5')
+ borrador.horasCalderas.caldera_2.servicio = '1.5'
+ assert.equal(revision.prepararCorreccionTecnica(id(1), detalle, borrador, 'Corregir horas').datos.equipos.caldera_2.horasServicio, 1.5)
+ borrador.horasCalderas.caldera_2.servicio = '8.5'
+ assert.throws(() => revision.prepararCorreccionTecnica(id(1), detalle, borrador, 'Corregir horas'), /hasta 8 h/)
 })

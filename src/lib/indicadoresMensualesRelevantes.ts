@@ -25,7 +25,7 @@ export type IndicadorMensual = keyof typeof indicadoresMensuales
 export type IndicadoresMensuales = Partial<Record<IndicadorMensual, string | null>>
 export const clavesIndicadores = Object.keys(indicadoresMensuales) as IndicadorMensual[]
 export const marcaIndicadores = 'copamex.relevantes.v1'
-export const indicadorPorLlenar = '__'
+export const indicadorPorLlenar = '--'
 export const indicadoresComparativos = clavesIndicadores.filter(clave => ![
   'uf_promedio', 'mezcla_ptar_pct', 'mezcla_aimsu_pct', 'vapor_impacto', 'energia_diferencia', 'energia_sentido',
 ].includes(clave))
@@ -41,7 +41,7 @@ export function leerValorIndicador(clave: IndicadorMensual, texto: string): stri
   const { nombre, unidad, decimales } = indicadoresMensuales[clave]
   let valor = texto.trim().replaceAll('−', '-')
   if (unidad.startsWith('$')) valor = valor.replace(/^(-?)\s*\$\s*/, '$1').replace(/^(-)\s+/, '$1')
-  if (!valor || valor === indicadorPorLlenar) return null
+  if (!valor || valor === indicadorPorLlenar || valor === '__') return null
   if (clave === 'energia_sentido') {
     valor = valor.toLocaleLowerCase('es-MX')
     if (['incremento', 'decremento', 'sin cambio'].includes(valor)) return valor

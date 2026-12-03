@@ -82,10 +82,18 @@ function datosCalderas(b: BorradorBitacoraCalderas, formato: 1 | 2, original: Bo
   if (equiposCalderas.some(e => e.id.startsWith('caldera_') && b.equipos[e.id].presion.trim())) throw new Error('Las Calderas no registran presión.')
   const datos: Record<string, unknown> = {
     mediciones: Object.fromEntries(Object.entries(b.mediciones).map(([k, v]) => [k, numero(v)])),
-    equipos: Object.fromEntries(equiposCalderas.map(e => [e.id, { estado: texto(b.equipos[e.id].estado),
-      presion: formato === 2 && b.reporteRelevante && e.id.startsWith('sulzer_') && ['Reserva', 'Mantenimiento'].includes(b.equipos[e.id].estado)
-        ? 0 : numero(b.equipos[e.id].presion),
-      ...(formato === 2 ? prepararHorasCaldera(e.id, e.nombre, b, original, turno) : {}) }])),
+    equipos: Object.fromEntries(equiposCalderas.map(e => {
+      const equipo = b.equipos[e.id]
+      const horas = formato === 2 ? prepararHorasCaldera(e.id, e.nombre, b, original, turno) : {}
+      return [e.id, {
+        estado: texto(equipo.estado),
+        presion: formato === 2 && b.reporteRelevante && e.id.startsWith('sulzer_') && ['Reserva', 'Mantenimiento'].includes(equipo.estado)
+          ? 0 : numero(equipo.presion),
+        // La RPC compara el JSON recibido con el JSON normalizado, incluidos los tipos.
+        ...('horasServicio' in horas && horas.horasServicio !== undefined && horas.horasPrecalentamiento !== undefined
+          ? { horasServicio: numero(horas.horasServicio), horasPrecalentamiento: numero(horas.horasPrecalentamiento) } : {}),
+      }]
+    })),
     pilas: Object.fromEntries(pilasCalderas.map(p => [p.id, { nivel: numero(b.pilas[p.id].nivel), bomba: texto(b.pilas[p.id].bomba), presion: numero(b.pilas[p.id].presion) }])),
     compresores: Object.fromEntries(Object.entries(b.compresores).map(([k, v]) => [k, texto(v)])), estadoUF: texto(b.estadoUF), comentariosUF: normalizarNota(b.comentariosUF),
   }
