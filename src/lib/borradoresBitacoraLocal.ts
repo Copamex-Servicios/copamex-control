@@ -11,13 +11,14 @@ interface SobreBorrador {
   turnoId: string
   actualizadoEn: number
   borrador: unknown
+  versionServidor?: string | null
 }
 
 function clave(area: AreaBitacora, cuentaId: string, turnoId: string) {
   return `${PREFIJO}${area}:${cuentaId}:${turnoId}`
 }
 
-function normalizar<T>(plantilla: T, valor: unknown): T | null {
+export function normalizarBorradorBitacora<T>(plantilla: T, valor: unknown): T | null {
   if (typeof plantilla === 'string') return typeof valor === 'string' ? valor as T : null
   if (typeof plantilla === 'boolean') return typeof valor === 'boolean' ? valor as T : null
 
@@ -31,7 +32,7 @@ function normalizar<T>(plantilla: T, valor: unknown): T | null {
       resultado[campo] = valorPredeterminado
       continue
     }
-    const campoNormalizado = normalizar(valorPredeterminado, fuente[campo])
+    const campoNormalizado = normalizarBorradorBitacora(valorPredeterminado, fuente[campo])
     if (campoNormalizado === null) return null
     resultado[campo] = campoNormalizado
   }
@@ -79,12 +80,12 @@ function limpiarVencidos(storage: Storage) {
   }
 }
 
-export function leerBorradorBitacoraLocal<T>(
+export function leerEstadoBorradorBitacoraLocal<T>(
   area: AreaBitacora,
   cuentaId: string,
   turnoId: string,
   plantilla: T,
-): T | null {
+) {
   if (typeof window === 'undefined') return null
   try {
     const storage = window.localStorage
@@ -95,12 +96,16 @@ export function leerBorradorBitacoraLocal<T>(
       storage.removeItem(item)
       return null
     }
-    const borrador = normalizar(plantilla, sobre.borrador)
+    const borrador = normalizarBorradorBitacora(plantilla, sobre.borrador)
     if (borrador === null) storage.removeItem(item)
-    return borrador
+    return borrador === null ? null : { borrador, versionServidor: sobre.versionServidor }
   } catch {
     return null
   }
+}
+
+export function leerBorradorBitacoraLocal<T>(area: AreaBitacora, cuentaId: string, turnoId: string, plantilla: T) {
+  return leerEstadoBorradorBitacoraLocal(area, cuentaId, turnoId, plantilla)?.borrador ?? null
 }
 
 export function guardarBorradorBitacoraLocal<T>(
@@ -108,10 +113,11 @@ export function guardarBorradorBitacoraLocal<T>(
   cuentaId: string,
   turnoId: string,
   borrador: T,
+  versionServidor?: string | null,
 ): boolean {
   if (typeof window === 'undefined') return false
   try {
-    const texto = JSON.stringify({ version: VERSION, cuentaId, turnoId, actualizadoEn: Date.now(), borrador })
+    const texto = JSON.stringify({ version: VERSION, cuentaId, turnoId, actualizadoEn: Date.now(), borrador, versionServidor })
     if (texto.length > TAMANO_MAXIMO) return false
     window.localStorage.setItem(clave(area, cuentaId, turnoId), texto)
     return true

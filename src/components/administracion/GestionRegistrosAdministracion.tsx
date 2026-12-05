@@ -96,7 +96,7 @@ export function EditorTecnico({ cuenta, detalle, cerrar, guardado, iniciarEdicio
     {pendiente && <div className="admin-pendiente"><strong>Corrección pendiente de confirmación</strong><p>Se conserva la solicitud original y su motivo.</p><button type="button" className="boton-principal" disabled={guardando} onClick={() => { void guardar() }}>Comprobar / reintentar</button></div>}
     {!editando ? <><PresentarTecnico detalle={detalle} /><button type="button" className="boton-principal" disabled={bloqueado} onClick={() => { setBorrador(detalle.reporte.borrador); setMotivo(''); setEditando(true); setExito(false) }}>Corregir reporte técnico</button></> :
       <form noValidate onSubmit={e => { e.preventDefault(); void guardar() }}>
-        {detalle.area === 'calderas' && 'equipos' in borrador ? <div className="bc-panel"><FormularioBitacoraCalderas completarAdministracion={iniciarEdicion ? {
+        {detalle.area === 'calderas' && 'equipos' in borrador ? <div className="bc-panel"><FormularioBitacoraCalderas turnoTipo={detalle.fila.turno} completarAdministracion={iniciarEdicion ? {
           guardando, confirmado: exito, incierto: !!pendiente, guardar: () => { void guardar() }, cerrar,
           contenidoFinal: <label className="gestion-motivo">Motivo obligatorio<textarea required maxLength={4000} rows={3} value={motivo} disabled={bloqueado} onChange={e => setMotivo(e.target.value)} /></label>,
         } : undefined} captura={{ reporte: detalle.reporte, borrador, editable: !bloqueado, unidadPresion: detalle.reporte.unidadCondensado,

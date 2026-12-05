@@ -1,12 +1,20 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Calendar, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
+import { ImportarRelevantesLocal } from './ImportarRelevantesLocal'
 import { areasBitacora, consultarPaginaBitacora, eventoBitacora, guardarActividad, pendienteBitacora,
-  prepararActividad, consultarActividadFecha, fechaActualMexico, mensajeRegistroDiario } from '../../lib/bitacoraAdministrativa'
+  prepararActividad, consultarActividadFecha, fechaActualMexico } from '../../lib/bitacoraAdministrativa'
 import type { ActividadAdministrativa, AreaBitacora, CursorBitacora, FiltroBitacora,
   PaginaBitacora, SolicitudBitacora } from '../../lib/bitacoraAdministrativa'
 import './bitacoraAdministrativa.css'
 
 const fecha = (v: string) => v.split('-').reverse().join('/')
+const filtrosAreaAdministrativos = ['todas', ...Object.keys(areasBitacora) as AreaBitacora[]] as const
+function IconoEditar() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4z"/>
+  </svg>
+}
 function ajustarAltura(campo: HTMLTextAreaElement | null) {
   if (!campo || campo.clientWidth === 0) return
   campo.style.height = 'auto'
@@ -54,9 +62,14 @@ function EditorActividades() {
     return () => { window.removeEventListener(eventoBitacora, actualizar); window.removeEventListener('focus', actualizar) }
   }, [])
   const registradoSeleccionado = !original && !pendiente && registroFecha?.area === area
-    && registroFecha.fecha === fechaSeleccionada && !!registroFecha.registro
+    && registroFecha.fecha === fechaSeleccionada ? registroFecha.registro : null
   useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
   useLayoutEffect(() => { ajustarAltura(texto.current) }, [actividad])
+  useLayoutEffect(() => {
+    if (!original) return
+    texto.current?.focus({ preventScroll: true })
+    texto.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [original])
   useLayoutEffect(() => {
     const campo = texto.current
     if (!campo) return
@@ -101,13 +114,12 @@ function EditorActividades() {
   function corregir(fila: ActividadAdministrativa) {
     if (guardando || pendiente) return
     setOriginal(fila); setArea(fila.area); setFechaSeleccionada(fila.fecha); setActividad(fila.actividad); setMensaje(null); setError(null)
-    texto.current?.focus(); texto.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
   return <div className="ba-panel">
     <section className="ba-captura" aria-labelledby={`${id}-titulo`}>
       <h2 id={`${id}-titulo`}>Relevantes</h2>
       <form onSubmit={e => { e.preventDefault(); void guardar() }}>
-        {original && <p className="ba-editando">Corregir actividad</p>}
+        {original && <p className="ba-editando">Editar actividad</p>}
         <div className="ba-captura-fila">
         <fieldset disabled={guardando || pendiente !== null}>
           <label htmlFor={`${id}-area`}><span className="ba-etiqueta-sr">Área</span><select id={`${id}-area`} value={area} onChange={e => setArea(e.target.value as AreaBitacora)}>
@@ -116,17 +128,21 @@ function EditorActividades() {
           <label htmlFor={`${id}-fecha`}><span className="ba-etiqueta-sr">Fecha de actividad</span><input id={`${id}-fecha`} type="date" max={fechaActualMexico()} required
             disabled={original !== null} value={fechaSeleccionada} onChange={e => setFechaSeleccionada(e.target.value)} /></label>
           <div className="ba-descripcion"><label className="ba-etiqueta-sr" htmlFor={`${id}-actividad`}>Actividad relevante</label><textarea ref={texto} id={`${id}-actividad`}
-          placeholder="Actividad relevante" disabled={registradoSeleccionado} value={actividad} onChange={e => setActividad(e.target.value.toLocaleUpperCase('es-MX'))} rows={1} required maxLength={10000} /></div>
+          placeholder="Actividad relevante" disabled={!!registradoSeleccionado} value={actividad} onChange={e => setActividad(e.target.value)} rows={1} required maxLength={10000} /></div>
         </fieldset>
         <div className="ba-acciones">
           {original && !pendiente && <button type="button" className="boton-secundario" disabled={guardando}
-            onClick={() => { setOriginal(null); setActividad(''); setError(null) }}>Cancelar corrección</button>}
-          <button type="submit" className="boton-principal" disabled={guardando || registradoSeleccionado}>
+            onClick={() => { setOriginal(null); setActividad(''); setError(null) }}>Cancelar</button>}
+          <button type="submit" className="boton-principal" disabled={guardando || !!registradoSeleccionado}>
             {guardando ? 'Confirmando…' : pendiente ? 'Reintentar el mismo guardado' : 'Guardar'}
           </button>
         </div>
         </div>
-        {registradoSeleccionado && <p className="ba-editando" role="status">{mensajeRegistroDiario}</p>}
+        {registradoSeleccionado && <div className="ba-actividad-duplicada">
+          <p role="status">Ya existe una actividad para esta fecha y área.</p>
+          <button type="button" className="boton-secundario ba-editar-directo" disabled={guardando}
+            onClick={() => corregir(registradoSeleccionado)}><IconoEditar />Editar actividad</button>
+        </div>}
         {error && <p className="mensaje-error" role="alert">{error}</p>}
         {mensaje && <p className="mensaje-exito" role="status">{mensaje}</p>}
         {pendiente && !guardando && <p className="ba-pendiente" role="status">Guardado sin confirmar. El reintento conserva la misma actividad y evita duplicados.</p>}
@@ -149,6 +165,7 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
   const cursor = cursores[pagina] ?? null
   const clave = JSON.stringify([filtro, cursor, revision])
   const actual = vista?.clave === clave ? vista : null
+  const mesWord = filtro.mes || actual?.datos?.mes
   useEffect(() => () => { exportacion.current?.abort(); exportacion.current = null }, [])
   async function exportarWord() {
     const mes = filtro.mes || actual?.datos?.mes
@@ -184,23 +201,43 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
   function filtrar(cambio: Partial<FiltroBitacora>) {
     setFiltro(v => ({ ...v, ...cambio })); setPagina(0); setCursores([null])
   }
+  const seleccionarMes = <input type="month" disabled={exportando} value={mesWord ?? ''}
+    onChange={e => filtrar({ mes: e.target.value })} />
   return <section className="ba-historial" aria-labelledby={`${id}-titulo`}>
     <div className={admin ? 'ba-herramientas ba-herramientas-admin' : 'ba-herramientas'}>
-    <div className="ba-cabecera"><h2 id={`${id}-titulo`}>{admin ? 'Historial de actividades' : 'Relevantes'}</h2>
-      {!admin && <button className="boton-secundario" type="button" onClick={() => filtrar({ recientes: !filtro.recientes })}>
-        {filtro.recientes ? 'Historial mensual' : 'Ver recientes'}
-      </button>}
-    </div>
-    <div className="ba-filtros">
-      {!filtro.recientes && <label><span className={admin ? 'ba-etiqueta-sr' : undefined}>Mes y año</span><input type="month" disabled={exportando} value={filtro.mes || actual?.datos?.mes || ''} onChange={e => filtrar({ mes: e.target.value })} /></label>}
-      <label><span className={admin ? 'ba-etiqueta-sr' : undefined}>Área</span><select disabled={exportando} value={filtro.area} onChange={e => filtrar({ area: e.target.value as FiltroBitacora['area'] })}>
-        <option value="todas">Todas</option>
-        {Object.entries(areasBitacora).filter(([a]) => admin || a !== 'obra_civil').map(([a, n]) => <option key={a} value={a}>{n}</option>)}
-      </select></label>
-      <button type="button" className="boton-secundario" disabled={exportando} onClick={() => { setPagina(0); setCursores([null]); setRevision(n => n + 1) }}>Actualizar</button>
-      {admin && <button type="button" className="boton-secundario ba-word" title="Descargar Word del mes y área seleccionados"
-        disabled={exportando || bloqueado || !(filtro.mes || actual?.datos?.mes)} onClick={() => { void exportarWord() }}>{exportando ? 'Preparando…' : 'Word'}</button>}
-    </div>
+      {admin && <div className="ba-filtros ba-filtros-admin">
+        <label className="ba-filtro-mes">
+          <span className="ba-etiqueta-sr">Mes y año</span>
+          <Calendar size={17} aria-hidden="true" />
+          {seleccionarMes}
+        </label>
+        <div className="ba-filtro-areas" role="group" aria-label="Área">
+          {filtrosAreaAdministrativos.map(area => <button key={area} type="button"
+            aria-pressed={filtro.area === area} disabled={exportando} onClick={() => filtrar({ area })}>
+            {area === 'todas' ? 'Todas' : areasBitacora[area]}
+          </button>)}
+        </div>
+        <div className="ba-filtro-acciones">
+          <button type="button" className="boton-secundario ba-filtro-actualizar" aria-label="Actualizar" title="Actualizar"
+            disabled={exportando} onClick={() => { setPagina(0); setCursores([null]); setRevision(n => n + 1) }}>
+            <RotateCw size={19} aria-hidden="true" />
+          </button>
+          <button type="button" className="boton-secundario ba-word" title="Descargar Word del mes y área seleccionados"
+            disabled={exportando || bloqueado || !mesWord} onClick={() => { void exportarWord() }}>
+            {exportando ? 'Preparando…' : 'Word'}
+          </button>
+        </div>
+      </div>}
+      <div className="ba-cabecera"><h2 id={`${id}-titulo`}>{admin ? 'Historial de actividades' : 'Relevantes'}</h2></div>
+      {admin && filtro.area === 'todas' && mesWord && <ImportarRelevantesLocal key={mesWord} mes={mesWord} />}
+      {!admin && <div className="ba-filtros">
+        {!filtro.recientes && <label>Mes y año{seleccionarMes}</label>}
+        <label>Área<select value={filtro.area} onChange={e => filtrar({ area: e.target.value as FiltroBitacora['area'] })}>
+          <option value="todas">Todas</option>
+          <option value="ptar">{areasBitacora.ptar}</option>
+          <option value="calderas">{areasBitacora.calderas}</option>
+        </select></label>
+      </div>}
     </div>
     {errorWord && <p className="mensaje-error" role="alert">{errorWord}</p>}
     {!actual ? <p role="status">Consultando actividades…</p> : actual.error ? <p className="mensaje-error" role="alert">{actual.error}</p>
@@ -211,23 +248,23 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
         <span className="ba-area">{areasBitacora[fila.area]}</span>
         <p>{fila.actividad}</p>
         {admin && corregir && <button type="button" className="boton-secundario ba-icono-accion"
-          aria-label={`Corregir actividad del ${fecha(fila.fecha)}`} title="Corregir actividad"
+          aria-label={`Editar actividad del ${fecha(fila.fecha)}`} title="Editar actividad"
           disabled={bloqueado} onClick={() => corregir(fila)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4z"/>
-          </svg>
+          <IconoEditar />
         </button>}
       </li>)}</ol></>}
     {!filtro.recientes && (pagina > 0 || actual?.datos?.mas) && <nav className="ba-paginacion" aria-label="Páginas de actividades">
-      <button className="boton-secundario" type="button" disabled={pagina === 0 || !actual?.datos} onClick={() => setPagina(n => n - 1)}>Anterior</button>
+      <button className="boton-secundario ba-paginacion-flecha" type="button" disabled={pagina === 0 || !actual?.datos}
+        aria-label="Página anterior" title="Página anterior" onClick={() => setPagina(n => n - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
       <span>Página {pagina + 1}</span>
-      <button className="boton-secundario" type="button" disabled={!actual?.datos?.mas} onClick={() => {
+      <button className="boton-secundario ba-paginacion-flecha" type="button" disabled={!actual?.datos?.mas}
+        aria-label="Página siguiente" title="Página siguiente" onClick={() => {
         const ultimo = actual?.datos?.filas.at(-1)
         if (ultimo) {
           if (!filtro.mes && actual?.datos) setFiltro(v => ({ ...v, mes: actual.datos!.mes }))
           setCursores(v => [...v.slice(0, pagina + 1), { creado_en: ultimo.creado_en, id: ultimo.id }]); setPagina(n => n + 1)
         }
-      }}>Siguiente</button>
+      }}><ChevronRight size={18} aria-hidden="true" /></button>
     </nav>}
   </section>
 }

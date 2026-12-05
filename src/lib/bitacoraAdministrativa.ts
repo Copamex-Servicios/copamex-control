@@ -33,7 +33,8 @@ export function fechaActualMexico(ahora = new Date()) {
   const valor = (tipo: string) => partes.find(p => p.type === tipo)!.value
   return `${valor('year')}-${valor('month')}-${valor('day')}`
 }
-export const mensajeRegistroDiario = 'Ya existe una actividad para esta fecha y área. Usa Corregir en el historial.'
+export const mensajeRegistroDiario = 'Ya existe una actividad para esta fecha y área. Usa editar en el historial.'
+const mensajeDuplicadoSupabase = 'Ya existe una actividad para esta fecha y área. Usa Corregir en el historial.'
 export const eventoBitacora = 'copamex:bitacora-administrativa'
 const cache = cacheConsultas<PaginaBitacora>('bitacora-administrativa')
 let revisionLectura = 0, generacion = 0
@@ -82,7 +83,7 @@ function leerActividad(v: unknown, rol: string): ActividadAdministrativa {
 }
 function mensajeError(e: { code?: string; message?: string } | null) {
   if (e?.code === 'PGRST202' || e?.code === '42P01') return 'La Bitácora administrativa requiere aplicar su migración en Supabase.'
-  if (e?.code === '23505' && e.message === mensajeRegistroDiario) return mensajeRegistroDiario
+  if (e?.code === '23505' && (e.message === mensajeDuplicadoSupabase || e.message === mensajeRegistroDiario)) return mensajeRegistroDiario
   if (e?.code === '40001') return 'La actividad cambió. Actualiza el historial antes de corregirla.'
   if (e?.code === '42501') return 'Tu cuenta no tiene permiso para esta operación.'
   return 'No se pudo completar la operación. Comprueba la conexión y reintenta.'
