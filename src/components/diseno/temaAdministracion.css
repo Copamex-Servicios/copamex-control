@@ -1,0 +1,735 @@
+@media screen {
+  .co-layout.co-layout-horizontal {
+    --tema-duracion:900ms;
+    --tema-duracion-pagina:600ms;
+  }
+
+  @media (prefers-reduced-motion:no-preference) {
+    .co-layout[data-transicion-tema],
+    .co-layout[data-transicion-tema] :where(*):not(:where(.co-tema-icono, .co-tema-icono *, .co-aviso-pista)),
+    .co-layout[data-transicion-tema] :is(.co-aviso-dialogo,.co-confirmar-salida)::backdrop {
+      transition-property:background-color,color,border-color,outline-color,box-shadow,fill,stroke,color-scheme !important;
+      transition-duration:var(--tema-duracion-pagina) !important;
+      transition-timing-function:ease-in-out !important;
+      transition-delay:calc((var(--tema-duracion) - var(--tema-duracion-pagina)) / 2) !important;
+      transition-behavior:allow-discrete;
+    }
+  }
+
+  .co-layout.co-layout-horizontal .co-barra-cuenta > .co-tema-administracion {
+    --tema-fundido:90ms;
+    display:grid;
+    place-items:center;
+    flex:none;
+    width:46px;
+    min-height:46px;
+    padding:0;
+    border:1px solid #6683a7;
+    border-radius:12px;
+    background:transparent;
+    color:#fff;
+  }
+
+  .co-layout.co-layout-horizontal .co-barra-cuenta > .co-tema-administracion:hover:not(:disabled) {
+    background:transparent;
+    border-color:#a8c9ee;
+  }
+
+  .co-tema-administracion .co-tema-icono {
+    display:grid;
+    place-items:center;
+    transform:rotate(0deg);
+    transition:transform var(--tema-duracion) cubic-bezier(.45,0,.55,1);
+  }
+
+  .co-tema-administracion[aria-pressed="true"] .co-tema-icono {
+    transform:rotate(360deg);
+  }
+
+  .co-tema-administracion .co-tema-icono > svg {
+    grid-area:1 / 1;
+    transition:opacity var(--tema-fundido) ease calc((var(--tema-duracion) - var(--tema-fundido)) / 2);
+  }
+
+  .co-tema-administracion[aria-pressed="false"] .co-tema-luna,
+  .co-tema-administracion[aria-pressed="true"] .co-tema-sol {
+    opacity:0;
+  }
+
+  @media (prefers-reduced-motion:reduce) {
+    .co-tema-administracion .co-tema-icono,
+    .co-tema-administracion .co-tema-icono > svg {
+      transition:none;
+    }
+  }
+
+  .co-layout.co-layout-horizontal[data-tema-administracion="oscuro"] {
+    --admin-fondo:#091324;
+    --admin-panel:#121e33;
+    --admin-control:#182a45;
+    --admin-seccion:#142a4b;
+    --admin-borde:#3d5370;
+    --admin-texto:#f0f5ff;
+    --admin-secundario:#c1cee2;
+    --admin-enlace:#a6cdff;
+  }
+
+  .co-layout.co-layout-horizontal[data-tema-administracion="oscuro"] .co-barra-superior {
+    background:#0a162d;
+    box-shadow:inset 0 -1px var(--admin-borde);
+  }
+
+  .co-layout.co-layout-horizontal[data-tema-administracion="oscuro"],
+  .co-layout.co-layout-horizontal[data-tema-administracion="oscuro"] .co-workspace {
+    background:var(--admin-fondo);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-administracion .co-admin-referencia > .co-admin-tabs {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-administracion .co-admin-referencia > .co-admin-tabs > button {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-administracion .co-admin-referencia > .co-admin-tabs > button:hover {
+    background:var(--admin-control);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-administracion .co-admin-referencia > .co-admin-tabs > button[aria-pressed="true"] {
+    background:#1569d2;
+    border-color:#448ce9;
+    box-shadow:none;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard {
+    --co-text:var(--admin-texto);
+    --co-muted:var(--admin-secundario);
+    --co-border:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-admin-dashboard :is(.co-dashboard-estado,.resumen-dia-tarjeta,.co-seguimiento-admin,.co-dashboard-pendientes,.co-dashboard-almacenamiento) {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-dashboard-area {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.co-dashboard-area-encabezado,.co-evento-ficha,.resumen-dia-programa,.co-aviso-admin-nuevo) {
+    background:var(--admin-seccion);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.resumen-dia-vacio,.resumen-dia-evento-fecha,.resumen-dia-programa dt,.co-avisos-admin-estado,.co-aviso-admin-detalle span,.co-aviso-admin-nuevo label > span,.co-pendiente-fecha > span,.co-dashboard-pendientes-encabezado > span,.co-almacenamiento-detalle,.ayuda-turno:not(dialog *)) {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.resumen-dia-papel strong,.resumen-dia-maquina,.resumen-dia-programa dd,.co-evento-datos > strong,.co-evento-datos > p) {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.resumen-dia-papel,.resumen-dia-programa dl > div,.co-aviso-admin-fila,.co-dashboard-pendientes-lista > li,.co-dashboard-turno) {
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.co-evento-fecha,.co-eventos-total,.co-aviso-admin-programar,.co-aviso-admin-mas,.co-pendiente-paginacion > button) {
+    background:var(--admin-control);
+    border-color:var(--admin-borde);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.co-eventos-total,.co-aviso-admin-programar,.co-aviso-admin-mas,.co-pendiente-paginacion > button,.co-pendiente-fila):hover:not(:disabled) {
+    background:var(--admin-seccion);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-aviso-admin-quitar:not(:disabled) {
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-aviso-admin-nuevo :is(input,textarea,select) {
+    color-scheme:dark;
+    background:var(--admin-fondo);
+    border-color:#587092;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard :is(.co-avisos-admin-conteo,.co-aviso-admin-activo,.co-dashboard-area .co-badge-success) {
+    background:#163a30;
+    color:#b6f7d3;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-aviso-admin-programado {
+    background:var(--admin-control);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-pendiente-etiqueta {
+    background:#523816;
+    color:#ffe1a5;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-avisos-admin-error { color:#ffb4bd; }
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard .co-avisos-admin-exito { color:#b6f7d3; }
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard progress { background:#263b56; }
+  .co-layout[data-tema-administracion="oscuro"] .co-admin-dashboard progress::-webkit-progress-bar { background:#263b56; }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) {
+    --co-text:var(--admin-texto);
+    --co-muted:var(--admin-secundario);
+    --co-border:var(--admin-borde);
+    --borde:var(--admin-borde);
+    --fondo-suave:var(--admin-seccion);
+    --texto-secundario:var(--admin-secundario);
+    color-scheme:dark;
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .panel-informacion,.planta-vacio,.co-pendiente-dialogo,.ct-alta-historica,.ct-vista-previa-pdf,
+    .ct-vista-previa-cabecera,.ct-vista-previa-acciones,.ct-dia,.ct-dia:nth-of-type(even),
+    .bc-panel,.bpt-panel,.bc-seccion,.bpt-seccion,
+    .planta-reporte-detalle,.reporte-ficha-nueva .pcr-seccion,
+    .pozo-uf-registro-existente,.pozo-uf-pozos-resumen > section,.pozo-uf-rendimiento,
+    .uf-captura-tabla,.uf-captura-tabla tbody :is(th,td),.uf-captura-resultados > div
+  ) {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .admin-editor,.ct-detalle-cabecera,.ct-alta-historica-operador-caja,
+    .planta-tabla thead th,.pozo-uf-tabla-lecturas thead th,.pozo-uf-pozos-resumen h4,
+    .uf-captura-tabla thead th,.reporte-ficha-nueva .pcr-seccion > h5,
+    .gestion-capturas-tabs,.bc-tabs,.bpt-tabs,.bc-equipo-encabezado,.bpt-descarga,
+    .formulario-pozos .mediciones-grupo > h4,.formulario-pozos .mediciones-resultado > output
+  ) {
+    background:var(--admin-seccion);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    input:not([type="checkbox"],[type="radio"]),select,textarea,.boton-secundario,.co-pendiente-cerrar
+  ) {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(input,textarea)::placeholder {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .boton-secundario:hover:not(:disabled),.co-pendiente-cerrar:hover,.planta-tabla tbody tr:hover
+  ) {
+    background:var(--admin-control);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.gestion-capturas-tabs,.bc-tabs,.bpt-tabs) > button {
+    background:transparent;
+    border-color:var(--admin-borde);
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .gestion-capturas-tabs > button[aria-pressed="true"] {
+    background:var(--admin-control);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.bc-tabs,.bpt-tabs) > button[aria-selected="true"] {
+    background:#1b4a86;
+    color:var(--admin-texto);
+    box-shadow:inset 0 -3px #8fc2ff;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .gestion-capturas-tabs > button[aria-pressed="false"]:hover,
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.bc-tabs,.bpt-tabs) > button[aria-selected="false"]:hover {
+    background:var(--admin-control);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.bc-campo,.bpt-campo) {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.bc-campo,.bpt-campo) :is(input,select,textarea):disabled {
+    background:var(--admin-control);
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .ayuda-turno,.planta-vacio,.ct-ir-fecha,.ct-lista-cabecera,.ct-detalle-titulo p,
+    .bc-ayuda,.bpt-ayuda,.bpt-descarga legend,.bpt-descarga .bpt-destino,
+    .bc-campo small,.bpt-campo small,.bc-control-unidad .bc-unidad,.bpt-unidad,
+    .reporte-ficha-nueva :is(dt,.pcr-unidad),.uf-captura-tabla output,
+    .uf-captura-resultados :is(h3,output span,p)
+  ) {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .co-admin-activo,.pozo-uf-aceptado-resumen strong,.mensaje-exito
+  ) {
+    color:#b6f7d3;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.co-admin-activo,.mensaje-exito) {
+    background:#163a30;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .mensaje-error {
+    background:#40212c;
+    border-color:#874456;
+    color:#ffb4bd;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.co-admin-inactivo,.ct-sin-reporte) {
+    background:var(--admin-control);
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(.ct-registrado,.pozo-uf-resumen-estado) {
+    background:var(--admin-control);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .pozo-uf-pozos-resumen dl > div:last-child dd,.pozo-uf-tabla-lecturas tbody td strong,
+    .pozo-uf-rendimiento-cabecera strong:last-child,.monitor-concesion-datos > div:nth-child(2) strong
+  ) {
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .monitor-concesion {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .monitor-concesion :is(h3,.monitor-concesion-datos strong) {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .monitor-concesion :is(
+    header span,.monitor-concesion-datos span,.monitor-concesion-pie,p
+  ) {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .monitor-concesion :is(.monitor-concesion-exceso,.monitor-concesion-error) {
+    color:#ffb4bd;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .monitor-concesion progress,
+  .co-layout[data-tema-administracion="oscuro"] .co-main .monitor-concesion progress::-webkit-progress-bar {
+    background:#263b56;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-admin-referencia .admin-tabla tbody td,
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .bc-equipo,.bc-pila,.bc-pendientes li,.bc-detalle-grupo,.bpt-detalle-grupo,
+    .historial-bitacora,.co-acordeon-historial:is(.bc-reporte-historico,.bpt-reporte-historico)[open]
+  ) {
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .planta-reporte-detalle .pcr-pila h6 {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .planta-reporte-detalle .pcr-pila-datos dt {
+    background:var(--admin-seccion);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .planta-reporte-detalle :is(
+    .pcr-seccion,.pcr-seccion > h5,.pcr-reporte-operador,.pcr-equipo,.pcr-presion-equipo,
+    .pcr-pila,.pcr-pila-datos,.pcr-dato
+  ) {
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .ct-ver-dia {
+    background:var(--admin-control)!important;
+    border-color:var(--admin-borde)!important;
+    color:var(--admin-enlace)!important;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .co-paginacion-historial > button {
+    background:var(--admin-control);
+    border-color:var(--admin-borde);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) :is(
+    .ct-ver-dia,.co-paginacion-historial > button:not(:disabled)
+  ):hover {
+    background:var(--admin-seccion)!important;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-admin-referencia,.co-calderas,.co-planta-referencia) .ct-punto:not(.ct-punto-lleno) {
+    background:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-workspace-inicio .co-welcome h1,
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-home-filas .co-launch-card h2 {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-workspace-inicio .co-welcome p {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-home-filas .co-launch-card {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+    box-shadow:none;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-home-filas .co-launch-card:is(:hover,:focus-visible) {
+    background:var(--admin-control);
+    border-color:#6484ab;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-home-filas .co-launch-card:active {
+    background:var(--admin-seccion);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-home-filas .co-launch-card:focus-visible {
+    outline-color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) {
+    --co-text:var(--admin-texto);
+    --co-muted:var(--admin-secundario);
+    --co-border:var(--admin-borde);
+    --co-navy:var(--admin-texto);
+    color-scheme:dark;
+    background:var(--admin-panel);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) :is(input,select,textarea) {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-captura textarea::placeholder {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) :is(button,input,select,textarea):focus-visible {
+    outline-color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-historial :is(.ba-filtro-areas,.ba-comandos-indicadores) {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) :is(
+    .boton-secundario:not(.ba-word),.ba-filtro-areas > button
+  ) {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) :is(
+    .boton-secundario:not(.ba-word),.ba-filtro-areas > button[aria-pressed="false"]
+  ):hover:not(:disabled) {
+    background:var(--admin-control);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-filtro-areas > button[aria-pressed="true"]:not(:disabled) {
+    background:#1b4a86;
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-filtro-acciones .ba-word:hover:not(:disabled) {
+    background:#2a5bae;
+    border-color:#78a1df;
+    color:#fff;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-importar-vista {
+    background:var(--admin-fondo);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-indicadores-etiqueta {
+    background:var(--admin-seccion);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-lista-cabecera,.ba-indicadores-columnas dt,.ba-vacio) {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .ba-pendiente {
+    color:#ffe1a5;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-actividad-duplicada p,.ba-indicadores-columnas .ba-indicador-negativo) {
+    color:#ffb4bd;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) .mensaje-error {
+    background:#40212c;
+    border-color:#874456;
+    color:#ffb4bd;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.ba-captura,.ba-historial) .mensaje-exito {
+    background:#163a30;
+    border-color:#447e68;
+    color:#b6f7d3;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo {
+    --aviso-fondo:#101620;
+    --aviso-tarjeta:#1a2433;
+    --aviso-borde:#455268;
+    --aviso-rojo:#ff526a;
+    background:var(--aviso-fondo);
+    border-color:var(--aviso-borde);
+    color:var(--admin-texto);
+    color-scheme:dark;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo::backdrop {
+    background:rgb(7 20 40 / 76%);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo header {
+    background:#151e2d;
+    border-color:var(--aviso-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo header::before {
+    background:#c61b38;
+    box-shadow:none;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo h2 {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo .co-aviso-modal-etiqueta {
+    color:var(--aviso-rojo);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo .co-aviso-cerrar {
+    background:var(--aviso-tarjeta);
+    border-color:var(--aviso-borde);
+    color:var(--aviso-rojo);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo .co-aviso-cerrar:hover {
+    background:#392235;
+    border-color:var(--aviso-rojo);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo .co-aviso-cerrar:focus-visible {
+    outline:2px solid var(--aviso-rojo);
+    outline-offset:3px;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-aviso-dialogo .co-aviso-mensajes p {
+    background:var(--aviso-tarjeta);
+    border-color:var(--aviso-borde);
+    border-inline-start:4px solid var(--aviso-rojo);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-confirmar-salida {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+    color-scheme:dark;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-confirmar-salida h2 {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-confirmar-salida button[type="submit"] {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-confirmar-salida button[type="submit"]:hover {
+    background:var(--admin-control);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-confirmar-salida button:focus-visible {
+    outline-color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-confirmar-salida::backdrop {
+    background:rgb(7 20 40 / 60%);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) {
+    --co-navy:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .co-guardado-reporte,.planta-registro-desplegable,.supervision-conteos > div,
+    .ptar-tarjeta,.bitacora-modulo.panel-bitacora,.co-acordeon-historial,
+    .co-acordeon-historial > .co-resumen-historial
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo :is(.resumen-dia-tarjeta,.panel-turno) {
+    background:var(--admin-panel);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .ptar-referencia,.planta-reporte-detalle .pcr-secciones,.pcr-formato-anterior,
+    .supervision-fila-detalle > td,.supervision-monitor .monitor-concesion-datos > div,
+    .revision-historial,.nota-bitacora
+  ) {
+    background:var(--admin-fondo);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) .planta-reporte-detalle.reporte-ficha-nueva .pcr-secciones {
+    background:transparent;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .formulario-turno .co-confirmar-empleado,.panel-turno .campos-turno output,
+    .ptar-tabla th,.ptar-mediciones-cabecera,.ptar-mediciones-sst .ptar-mediciones-cabecera,
+    .pcr-narrativa,.pestanas-modulos,.supervision-tabs > button,
+    .co-acordeon-historial[open] > .co-resumen-historial
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo :is(.resumen-dia-programa,.resumen-dia-evento,.co-evento-ficha,.co-evento-fecha) {
+    background:var(--admin-seccion);
+    border-color:var(--admin-borde);
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .co-acordeon-historial > .co-resumen-historial:hover,.ptar-tabla tbody tr:hover,
+    .planta-registro-desplegable > summary:hover,.supervision-tabs > button[aria-selected="false"]:hover
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo .co-eventos-total {
+    background:var(--admin-control);
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo .co-eventos-total {
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo .co-eventos-total:is(:hover,[aria-expanded="true"]):not(:disabled) {
+    background:var(--admin-seccion);
+    border-color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(.supervision-tabs,.pestanas-modulos) button[aria-selected="true"] {
+    background:#1b4a86;
+    color:var(--admin-texto);
+    box-shadow:inset 0 -3px #8fc2ff;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .ptar-referencia :is(h2,h3,h4),.co-guardado-reporte h2,.cabecera-turno h2,
+    .panel-turno .campos-turno label,.formulario-bitacora label,.planta-reportes-unificados .planta-encabezado h2,
+    .planta-reportes-unificados :is(.bc-filtros-tecnicos,.bpt-filtros-tecnicos) > label,
+    .nota-bitacora .texto-bitacora
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo :is(.co-confirmar-empleado strong,.resumen-dia-programa dd,.co-evento-datos > strong,.datos-turno dd) {
+    color:var(--admin-texto);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .co-guardado-reporte p,.co-page-header p,.planta-estado,.planta-tabla td small,
+    .ptar-tabla th span,.ptar-seccion-titulo p,.ptar-mediciones-cabecera p,.ptar-notas-titulo p
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo :is(
+    .resumen-dia-vacio,.resumen-dia-programa dt,.co-evento-datos p,.resumen-dia-evento-fecha,
+    .resumen-dia-otros,.datos-turno dt,.co-confirmar-empleado span
+  ) {
+    color:var(--admin-secundario);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .co-resumen-historial .co-resumen-accion,.bc-descartar-borrador,.turno-editar-operador,
+    .planta-turnos-adicionales > summary
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo :is(.resumen-dia-maquina,.panel-turno .campos-turno output svg) {
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo :is(.resumen-dia-papel,.resumen-dia-programa dl > div) {
+    border-color:var(--admin-borde);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .cabecera-reporte-estado,.estado-seccion,.co-resumen-historial .co-resumen-turno,.pcr-estado
+  ) {
+    background:var(--admin-control);
+    color:var(--admin-enlace);
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .co-turno-abierto,.supervision-estado:not(.supervision-anulado),.pcr-estado--servicio,
+    .cabecera-reporte-estado:is([data-estado="Enviado"],[data-estado="Cerrado completo"])
+  ) {
+    background:#163a30;
+    color:#b6f7d3;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(
+    .cabecera-reporte-estado[data-estado="Cerrado con pendientes"],.pcr-estado--mantenimiento,
+    .co-resumen-historial .co-resumen-turno[data-turno="tarde"],.operacion-pendiente
+  ),
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo .resumen-dia-hoy {
+    background:#523816;
+    color:#ffe1a5;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) :is(.co-turno-sin-abierto,.co-turno-cerrado) {
+    background:#40212c;
+    color:#ffb4bd;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main :is(.co-calderas,.co-planta-referencia) .co-guardado-reporte .co-guardado-reporte-exito {
+    color:#b6f7d3;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-admin-dashboard .resumen-dia-cabecera h2,
+  .co-layout[data-tema-administracion="oscuro"] .co-main .co-calderas .co-operativo-referencia[data-area] .co-encabezado-operativo .resumen-dia-cabecera h2 {
+    color:var(--admin-texto);
+    position:static;
+    width:auto;
+    height:auto;
+    overflow:visible;
+    clip-path:none;
+  }
+
+  .co-layout[data-tema-administracion="oscuro"] .co-operativo-referencia[data-area] .co-paneles-compactos.co-encabezado-operativo .panel-turno:has(.co-turno-sin-abierto) {
+    border-color:#60a5fa;
+    box-shadow:0 0 6px 1px rgb(59 130 246 / 35%), 0 0 14px 2px rgb(59 130 246 / 18%);
+  }
+
+  @media (prefers-reduced-motion:no-preference) {
+    .co-layout[data-tema-administracion="oscuro"] .co-operativo-referencia[data-area] .co-paneles-compactos.co-encabezado-operativo .panel-turno:has(.co-turno-sin-abierto) {
+      animation:co-latido-turno-oscuro 2s ease-in-out infinite;
+    }
+
+    @keyframes co-latido-turno-oscuro {
+      50% {
+        box-shadow:0 0 9px 2px rgb(59 130 246 / 83%), 0 0 24px 6px rgb(59 130 246 / 52%);
+      }
+    }
+  }
+}

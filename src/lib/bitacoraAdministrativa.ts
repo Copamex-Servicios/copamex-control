@@ -200,22 +200,33 @@ export async function guardarActividad(s: SolicitudBitacora): Promise<ActividadA
 }
 
 // Datos listos para Word: sin generador, dependencias ni controles de exportación incompletos.
-export async function recuperarMesAdministrativo(mes: string, area: AreaBitacora | 'todas', signal: AbortSignal) {
-  const contexto = exigirBitacora(true)
-  if (!mesValido(mes)) throw new Error('Selecciona un mes válido.')
+export async function consultarHistorialBitacora(filtro: FiltroBitacora, signal: AbortSignal, fresca = false) {
+  const contexto = exigirBitacora()
+  const primera = await consultarPaginaBitacora(filtro, null, signal, fresca)
+  if (filtro.recientes) return primera
+
+  // El cursor sigue la creación. Ordenamos por fecha de actividad al reunir el mes completo.
   const todas: ActividadAdministrativa[] = [], ids = new Set<string>()
-  let cursor: CursorBitacora | null = null, version: string | null | undefined
-  do {
-    const pagina = await consultarPaginaBitacora({ mes, area }, cursor, signal, true)
-    if (exigirBitacora(true).clave !== contexto.clave) throw new Error('La cuenta cambió durante la consulta.')
-    if (version !== undefined && version !== pagina.version) throw new Error('Las actividades cambiaron durante la consulta. Vuelve a preparar el mes.')
-    version = pagina.version
+  let pagina = primera
+  while (true) {
+    if (exigirBitacora().clave !== contexto.clave) throw new Error('La cuenta cambió durante la consulta.')
+    if (primera.version !== pagina.version) throw new Error('Las actividades cambiaron durante la consulta. Vuelve a preparar el mes.')
     for (const fila of pagina.filas) {
       if (ids.has(fila.id)) throw new Error('La consulta contiene actividades repetidas.')
       ids.add(fila.id); todas.push(fila)
     }
-    cursor = pagina.mas ? pagina.filas.at(-1)! : null
-  } while (cursor)
+    if (!pagina.mas) break
+    const { creado_en, id } = pagina.filas.at(-1)!
+    pagina = await consultarPaginaBitacora({ ...filtro, mes: primera.mes }, { creado_en, id }, signal, fresca)
+  }
+  todas.sort((a, b) => b.fecha.localeCompare(a.fecha) || ordenInstante(a.creado_en) - ordenInstante(b.creado_en) || a.id.localeCompare(b.id))
+  return { ...primera, filas: todas, mas: false }
+}
+
+export async function recuperarMesAdministrativo(mes: string, area: AreaBitacora | 'todas', signal: AbortSignal) {
+  exigirBitacora(true)
+  if (!mesValido(mes)) throw new Error('Selecciona un mes válido.')
+  const { filas: todas } = await consultarHistorialBitacora({ mes, area }, signal, true)
   return { mes, areas: (Object.keys(areasBitacora) as AreaBitacora[]).filter(a => area === 'todas' || a === area).map(a => ({
     area: a, nombre: areasBitacora[a], actividades: todas.filter(f => f.area === a).sort((a, b) => ordenInstante(a.creado_en) - ordenInstante(b.creado_en) || a.id.localeCompare(b.id)),
   })) }

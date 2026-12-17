@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useAvisosVigentes } from '../../hooks/useAvisosVigentes'
 import { claveCacheAvisos, consultarAvisosActivos } from '../../lib/informacionDia'
@@ -9,7 +10,6 @@ import {
   escucharReactivacionInformacion,
   intervaloInformacion,
 } from '../../lib/actualizacionInformacion'
-import { Icono } from '../diseno/Icono'
 import './avisosEntrada.css'
 
 type Aviso = AvisoDia
@@ -114,7 +114,7 @@ export function AvisosEntrada() {
     </section>}
     {vista?.clave === clave && vista.error && <div className="co-aviso-error" role="status">No se pudieron actualizar los avisos. <button type="button" onClick={() => setRevision(v => v+1)}>Reintentar</button></div>}
     <dialog ref={dialogo} className="co-aviso-dialogo" role="alertdialog" aria-labelledby={titulo} aria-describedby={titulo+'-contenido'} onCancel={e => e.preventDefault()}>
-      <header><div><span className="co-aviso-modal-etiqueta">Avisos importantes</span><h2 id={titulo}>Aviso urgente</h2></div><button type="button" className="co-aviso-cerrar" aria-label="Cerrar aviso urgente" onClick={cerrar}><Icono nombre="cerrar" /></button></header>
+      <header><div><span className="co-aviso-modal-etiqueta">Avisos importantes</span><h2 id={titulo}>Aviso urgente</h2></div><button type="button" className="co-aviso-cerrar" aria-label="Cerrar aviso urgente" onClick={cerrar}><X aria-hidden="true" /></button></header>
       <div id={titulo+'-contenido'} className="co-aviso-mensajes">{avisos.map(a => <p key={a.id}>{a.mensaje}</p>)}</div>
     </dialog>
   </>

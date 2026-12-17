@@ -1,0 +1,22 @@
+.co-layout .admin-exportacion-periodo {
+  position:relative; display:flex; align-items:center; min-width:0; max-width:100%;
+}
+.co-layout .admin-exportacion-periodo svg {
+  position:absolute; inset-inline-start:10px; color:var(--admin-enlace,var(--co-primary)); pointer-events:none;
+}
+.co-layout .admin-exportacion-periodo input {
+  box-sizing:border-box; min-height:40px; min-width:0; max-width:100%; padding:7px 10px 7px 33px;
+  border:1px solid #b8c9e1; border-radius:10px; background:#fff; color:var(--co-text);
+  font:inherit; font-weight:600;
+}
+.co-layout .admin-exportacion-periodo input:not(:disabled) { cursor:pointer; }
+.co-layout .admin-exportacion-periodo input::-webkit-calendar-picker-indicator {
+  position:absolute; inset-inline-start:6px; inset-block-start:0; width:24px; height:100%; margin:0; padding:0;
+  opacity:0; cursor:inherit;
+}
+.co-layout .boton-primario.admin-exportacion-boton {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:40px; padding:7px 13px; border:1px solid #184eaa; border-radius:10px;
+  background:#184eaa; color:#fff; font:inherit; font-weight:700;
+}
+.co-layout .boton-primario.admin-exportacion-boton:hover:not(:disabled) { background:#123e8b; border-color:#123e8b; }

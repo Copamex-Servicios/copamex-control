@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Calendar, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
+import { abrirSelectorMes } from '../../lib/selectorMes'
 import { useAuth } from '../../hooks/useAuth'
 import { ImportarRelevantesLocal } from './ImportarRelevantesLocal'
-import { areasBitacora, consultarPaginaBitacora, eventoBitacora, guardarActividad, pendienteBitacora,
+import { areasBitacora, consultarHistorialBitacora, eventoBitacora, guardarActividad, pendienteBitacora,
   prepararActividad, consultarActividadFecha, fechaActualMexico } from '../../lib/bitacoraAdministrativa'
-import type { ActividadAdministrativa, AreaBitacora, CursorBitacora, FiltroBitacora,
+import type { ActividadAdministrativa, AreaBitacora, FiltroBitacora,
   PaginaBitacora, SolicitudBitacora } from '../../lib/bitacoraAdministrativa'
 import './bitacoraAdministrativa.css'
 
@@ -157,14 +158,16 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
 }) {
   const id = useId()
   const [filtro, setFiltro] = useState<FiltroBitacora>({ mes: '', area: 'todas', recientes: !admin && !mensual })
-  const [cursores, setCursores] = useState<(CursorBitacora | null)[]>([null]), [pagina, setPagina] = useState(0)
+  const [pagina, setPagina] = useState(0)
   const [revision, setRevision] = useState(0)
   const [exportando, setExportando] = useState(false), [errorWord, setErrorWord] = useState<string | null>(null)
   const exportacion = useRef<AbortController | null>(null)
   const [vista, setVista] = useState<{ clave: string; datos: PaginaBitacora | null; error: string | null } | null>(null)
-  const cursor = cursores[pagina] ?? null
-  const clave = JSON.stringify([filtro, cursor, revision])
+  const clave = JSON.stringify([filtro, revision])
   const actual = vista?.clave === clave ? vista : null
+  const porPagina = 25
+  const filas = actual?.datos?.filas ?? []
+  const inicio = pagina * porPagina
   const mesWord = filtro.mes || actual?.datos?.mes
   useEffect(() => () => { exportacion.current?.abort(); exportacion.current = null }, [])
   async function exportarWord() {
@@ -187,21 +190,25 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
   useEffect(() => {
     let vivo = true
     const control = new AbortController(), limite = setTimeout(() => control.abort(), 20000)
-    void consultarPaginaBitacora(filtro, cursor, control.signal, revision > 0)
-      .then(datos => { if (vivo) setVista({ clave, datos, error: null }) })
+    void consultarHistorialBitacora(filtro, control.signal, revision > 0)
+      .then(datos => {
+        if (!vivo) return
+        setPagina(n => Math.min(n, Math.max(0, Math.ceil(datos.filas.length / porPagina) - 1)))
+        setVista({ clave, datos, error: null })
+      })
       .catch(e => { if (vivo) setVista({ clave, datos: null, error: e instanceof Error ? e.message : 'No se pudieron consultar las actividades.' }) })
       .finally(() => clearTimeout(limite))
     return () => { vivo = false; clearTimeout(limite); control.abort() }
-  }, [clave, filtro, cursor, revision])
+  }, [clave, filtro, revision])
   useEffect(() => {
-    const actualizar = () => { setPagina(0); setCursores([null]); setRevision(n => n + 1) }
+    const actualizar = () => setRevision(n => n + 1)
     window.addEventListener(eventoBitacora, actualizar)
     return () => window.removeEventListener(eventoBitacora, actualizar)
   }, [])
   function filtrar(cambio: Partial<FiltroBitacora>) {
-    setFiltro(v => ({ ...v, ...cambio })); setPagina(0); setCursores([null])
+    setFiltro(v => ({ ...v, ...cambio })); setPagina(0)
   }
-  const seleccionarMes = <input type="month" disabled={exportando} value={mesWord ?? ''}
+  const seleccionarMes = <input type="month" disabled={exportando} value={mesWord ?? ''} onClick={abrirSelectorMes}
     onChange={e => filtrar({ mes: e.target.value })} />
   return <section className="ba-historial" aria-labelledby={`${id}-titulo`}>
     <div className={admin ? 'ba-herramientas ba-herramientas-admin' : 'ba-herramientas'}>
@@ -219,7 +226,7 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
         </div>
         <div className="ba-filtro-acciones">
           <button type="button" className="boton-secundario ba-filtro-actualizar" aria-label="Actualizar" title="Actualizar"
-            disabled={exportando} onClick={() => { setPagina(0); setCursores([null]); setRevision(n => n + 1) }}>
+            disabled={exportando} onClick={() => setRevision(n => n + 1)}>
             <RotateCw size={19} aria-hidden="true" />
           </button>
           <button type="button" className="boton-secundario ba-word" title="Descargar Word del mes y área seleccionados"
@@ -243,7 +250,7 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
     {!actual ? <p role="status">Consultando actividades…</p> : actual.error ? <p className="mensaje-error" role="alert">{actual.error}</p>
       : !actual.datos?.filas.length ? <p className="ba-vacio">No hay actividades para esta consulta.</p>
       : <>{admin && <div className="ba-lista-cabecera" aria-hidden="true"><span>Fecha</span><span>Área</span><span>Actividad</span></div>}
-      <ol className={admin ? 'ba-lista ba-lista-admin' : 'ba-lista'}>{actual.datos.filas.map(fila => <li key={fila.id}>
+      <ol className={admin ? 'ba-lista ba-lista-admin' : 'ba-lista'}>{filas.slice(inicio, inicio + porPagina).map(fila => <li key={fila.id}>
         <time className="ba-fecha" dateTime={fila.fecha}>{fecha(fila.fecha)}</time>
         <span className="ba-area">{areasBitacora[fila.area]}</span>
         <p>{fila.actividad}</p>
@@ -253,18 +260,13 @@ function ConsultaActividades({ admin = false, mensual = false, corregir, bloquea
           <IconoEditar />
         </button>}
       </li>)}</ol></>}
-    {!filtro.recientes && (pagina > 0 || actual?.datos?.mas) && <nav className="ba-paginacion" aria-label="Páginas de actividades">
+    {!filtro.recientes && filas.length > porPagina && <nav className="ba-paginacion" aria-label="Páginas de actividades">
       <button className="boton-secundario ba-paginacion-flecha" type="button" disabled={pagina === 0 || !actual?.datos}
         aria-label="Página anterior" title="Página anterior" onClick={() => setPagina(n => n - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
       <span>Página {pagina + 1}</span>
-      <button className="boton-secundario ba-paginacion-flecha" type="button" disabled={!actual?.datos?.mas}
-        aria-label="Página siguiente" title="Página siguiente" onClick={() => {
-        const ultimo = actual?.datos?.filas.at(-1)
-        if (ultimo) {
-          if (!filtro.mes && actual?.datos) setFiltro(v => ({ ...v, mes: actual.datos!.mes }))
-          setCursores(v => [...v.slice(0, pagina + 1), { creado_en: ultimo.creado_en, id: ultimo.id }]); setPagina(n => n + 1)
-        }
-      }}><ChevronRight size={18} aria-hidden="true" /></button>
+      <button className="boton-secundario ba-paginacion-flecha" type="button" disabled={inicio + porPagina >= filas.length}
+        aria-label="Página siguiente" title="Página siguiente" onClick={() => setPagina(n => n + 1)}>
+        <ChevronRight size={18} aria-hidden="true" /></button>
     </nav>}
   </section>
 }

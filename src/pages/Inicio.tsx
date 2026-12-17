@@ -144,7 +144,7 @@ function ContenidoInicio({ vista = 'inicio' }: PropsInicio = {}) {
       ? [{ id: 'bitacora', nombre: 'Bitácora', icono: 'bitacora' }]
       : [{ id: 'bitacora', nombre: 'Bitácora', icono: 'bitacora' }, { id: 'ptar', nombre: 'Proceso PTAR', icono: 'ptar' }]
     const opcionesVisibles = opciones.filter(opcion => perfil.rol !== 'ptar' || opcion.id !== 'ptar')
-    return <AppLayout accesos={visuales} nombre={perfil.nombre} rol={nombresRol[perfil.rol]} titulo={pagina?.titulo ?? 'Inicio'} cerrando={cerrando} alSalir={() => { void salir() }} alAbrirBitacora={() => abrirBitacoraArea(perfil.rol === 'calderas' ? '/calderas' : '/ptar')} submenu={operativo || menuCalderas ? {
+    return <AppLayout accesos={visuales} nombre={perfil.nombre} rol={nombresRol[perfil.rol]} titulo={pagina?.titulo ?? 'Inicio'} probarTemaAdministracion={operativo || vista === 'planta' || vista === 'inicio' || vista === 'bitacora_admin' || vista === 'novedades' || vista === 'pozo_uf'} cerrando={cerrando} alSalir={() => { void salir() }} alAbrirBitacora={() => abrirBitacoraArea(perfil.rol === 'calderas' ? '/calderas' : '/ptar')} submenu={operativo || menuCalderas ? {
       titulo: menuCalderas ? 'MÓDULO CALDERAS' : 'MÓDULO PTAR',
       seleccion: operativo ? seleccion : '',
       opciones: opcionesVisibles,
@@ -173,7 +173,7 @@ function ContenidoInicio({ vista = 'inicio' }: PropsInicio = {}) {
     </AppLayout>
   }
 
-  return <AppLayout accesos={visuales} nombre={perfil.nombre} rol={nombresRol[perfil.rol]} titulo="Administración" cerrando={cerrando} alSalir={() => { void salir() }}>
+  return <AppLayout accesos={visuales} nombre={perfil.nombre} rol={nombresRol[perfil.rol]} titulo="Administración" probarTemaAdministracion cerrando={cerrando} alSalir={() => { void salir() }}>
     {error && <p className="mensaje-error" role="alert">{error}</p>}
     <div className="co-consulta co-administracion">
       <PanelAdministracion key={perfil.id} />

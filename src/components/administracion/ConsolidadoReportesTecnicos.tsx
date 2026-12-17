@@ -9,6 +9,7 @@ import { consultarTecnicoAdmin } from '../../lib/revisionTecnica'
 import type { DetalleTecnicoAdmin, FilaTecnicaAdmin } from '../../lib/revisionTecnica'
 import { exigirAdminRevision } from '../../lib/revisionCapturas'
 import { descargarArchivo, descargarTecnicoDiario, prepararPdfTecnicoDiario } from '../../lib/exportarTecnicoDiario'
+import { abrirSelectorMes } from '../../lib/selectorMes'
 import type { FiltrosPlanta } from '../../lib/planta'
 import type { AreaOperativa, TipoTurno } from '../../lib/tiposTurno'
 import { supabase } from '../../lib/supabase'
@@ -17,6 +18,7 @@ import { DetalleReportePTARPlanta } from '../planta/DetalleReportePTARPlanta'
 import { PaginacionHistorial } from '../diseno/PaginacionHistorial'
 import { CrearReporteTecnicoHistoricoDialogo } from './CrearReporteTecnicoHistoricoDialogo'
 import './consolidadoTecnico.css'
+import './controlesExportacion.css'
 
 interface Props { cuenta: string; filtros: FiltrosPlanta; corregir: (fila: FilaTecnicaAdmin, iniciarEdicion?: boolean) => void }
 const fecha = (s: string) => s.split('-').reverse().join('/')
@@ -72,12 +74,12 @@ function ExportarHorasCalderas({ cuenta }: { cuenta: string }) {
   return <section className="ct-horas-calderas" aria-labelledby={id}>
     <div className="ct-horas-opciones">
       <h2 id={id}>Horas en calderas</h2>
-      <div className="ct-horas-periodo">
+      <div className="admin-exportacion-periodo">
         <Calendar size={16} aria-hidden="true" />
-        <input type="month" aria-label="Periodo de horas de Calderas" value={mes} max={mesActual}
+        <input type="month" aria-label="Periodo de horas de Calderas" value={mes} max={mesActual} onClick={abrirSelectorMes}
           disabled={exportando} onChange={e => { setMes(e.currentTarget.value); setError(null) }} />
       </div>
-      <button type="button" className="boton-primario ct-descargar-horas" disabled={exportando || !mes || mes > mesActual}
+      <button type="button" className="boton-primario admin-exportacion-boton" disabled={exportando || !mes || mes > mesActual}
         onClick={() => { void exportar() }}>
         <Download size={16} aria-hidden="true" />
         {exportando ? 'Generando Excel…' : 'Descargar Excel'}

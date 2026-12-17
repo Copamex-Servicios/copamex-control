@@ -61,3 +61,16 @@ test('una fila por día, ceros explícitos, días incompletos y conversión frac
   assert.match(contenido, /TOTAL FINAL/)
   assert.doesNotMatch(contenido, /autoFilter|<pane\b/)
 })
+
+test('el Excel muestra los totales de precalentamiento y conserva los días sin captura', () => {
+  const paquete = crearXlsxHorasCalderas('2026-12', [
+    { fecha_operativa: '2026-12-01', equipo: 'caldera_6', servicio: 0, precalentamiento: 20, turnos_capturados: 3 },
+    { fecha_operativa: '2026-12-02', equipo: 'caldera_6', servicio: 0, precalentamiento: 15.25, turnos_capturados: 3 },
+  ])
+  const contenido = new TextDecoder().decode(paquete)
+  assert.ok(contenido.includes('<c r="N34" s="4"><f>SUM(N3:N33)</f><v>35.25</v></c>'))
+  assert.ok(contenido.includes('<c r="K34" s="4"><f>SUM(K3:K33)</f><v>0</v></c>'))
+  assert.ok(contenido.includes('<c r="N35" s="4"><f>IF(COUNT(N3:N33)=0,"",SUM(N3:N33)/12)</f><v>2.9375</v></c>'))
+  assert.ok(contenido.includes('<c r="K35" s="4" t="str"><f>IF(COUNT(K3:K33)=0,"",SUM(K3:K33)/12)</f><v></v></c>'))
+  assert.ok(contenido.includes('<c r="N5" s="1"></c>'))
+})

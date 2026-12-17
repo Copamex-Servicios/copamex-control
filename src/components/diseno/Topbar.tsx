@@ -1,15 +1,18 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Moon, Sun } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import logoCopamex from '../../assets/cpx-logo-barra.png'
 import type { AccesoVisual, SubmenuVisual } from './tipos'
 
-export function Topbar({ accesos, submenu, nombre, rol, cerrando, alSalir, alAbrirBitacora }: {
+export function Topbar({ accesos, submenu, nombre, rol, cerrando, alSalir, alAbrirBitacora, temaAdministracion }: {
   accesos: readonly AccesoVisual[]; submenu?: SubmenuVisual; nombre: string; rol: string;
-  cerrando: boolean; alSalir: () => void; alAbrirBitacora?: () => void
+  cerrando: boolean; alSalir: () => void; alAbrirBitacora?: () => void;
+  temaAdministracion?: { oscuro: boolean; cambiar: (oscuro: boolean) => void }
 }) {
   const ubicacion = useLocation()
   const id = useId()
   const botonMenu = useRef<HTMLButtonElement>(null)
+  const iconoTema = useRef<HTMLSpanElement>(null)
   const confirmarSalida = useRef<HTMLDialogElement>(null)
   const [menu, setMenu] = useState(false)
   const [ahora, setAhora] = useState(() => new Date())
@@ -20,6 +23,10 @@ export function Topbar({ accesos, submenu, nombre, rol, cerrando, alSalir, alAbr
     return () => window.clearInterval(intervalo)
   }, [])
   const cerrar = () => setMenu(false)
+  function alternarTema() {
+    if (!temaAdministracion || iconoTema.current?.getAnimations().some(animacion => animacion.playState === 'running')) return
+    temaAdministracion.cambiar(!temaAdministracion.oscuro)
+  }
   return <header className="co-barra-superior">
     <NavLink className="co-barra-logo" to="/" end aria-label="COPAMEX, ir a Inicio">
       <img src={logoCopamex} alt="COPAMEX" width="68" height="68" />
@@ -52,6 +59,14 @@ export function Topbar({ accesos, submenu, nombre, rol, cerrando, alSalir, alAbr
     </div>
     <div className="co-barra-cuenta" role="group" aria-label={`Sesión de ${nombre}, perfil ${rol}`}>
       <div><strong title={`${nombre} · ${rol}`}>{nombre}</strong></div>
+      {temaAdministracion && <button type="button" className="co-tema-administracion" aria-label="Modo oscuro"
+        title={temaAdministracion.oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        aria-pressed={temaAdministracion.oscuro} onClick={alternarTema}>
+        <span className="co-tema-icono" ref={iconoTema} aria-hidden="true">
+          <Sun className="co-tema-sol" size={17} />
+          <Moon className="co-tema-luna" size={17} />
+        </span>
+      </button>}
       <button type="button" disabled={cerrando} onClick={() => { if (!cerrando && !confirmarSalida.current?.open) confirmarSalida.current?.showModal() }}>{cerrando ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
     </div>
     <dialog ref={confirmarSalida} className="co-confirmar-salida" aria-labelledby={`${id}-salida`}>

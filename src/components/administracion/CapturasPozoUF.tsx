@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Calendar, Download } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { actualizarDatosPozos } from '../../hooks/usePozos'
 import { actualizarDatosUF } from '../../hooks/useUF'
@@ -8,14 +9,19 @@ import { MonitorConcesionPozos } from '../pozos/MonitorConcesionPozos'
 import { PaginacionHistorial } from '../diseno/PaginacionHistorial'
 import { validarCamposPozos } from '../../lib/pozos'
 import { validarCamposUF } from '../../lib/uf'
+import { consultarHistorialMedicionesAdmin } from '../../lib/historialMedicionesAdmin'
+import type { AgrupacionMedicion, ModuloMedicion as Modulo } from '../../lib/historialMedicionesAdmin'
+import { descargarArchivo } from '../../lib/exportarTecnicoDiario'
+import { abrirSelectorMes } from '../../lib/selectorMes'
+import { exigirAdminRevision } from '../../lib/revisionCapturas'
 import type { CamposPozos } from '../../lib/tiposPozos'
 import type { CamposUF } from '../../lib/tiposUF'
 import type { TipoTurno } from '../../lib/tiposTurno'
 import { supabase } from '../../lib/supabase'
 import './gestionRegistros.css'
 import './capturasPozoUF.css'
+import './controlesExportacion.css'
 
-type Modulo = 'pozos' | 'uf'
 type Referencia = {
   fecha: string
   inicial1: number | null
@@ -356,7 +362,10 @@ function CapturaMedicion({ cuenta, modulo }: { cuenta: string; modulo: Modulo })
     </section>
 
     <section className="panel-informacion pozo-uf-historial" aria-label={`Historial de capturas administrativas de ${titulo}`}>
-      <h2>Historial de capturas administrativas</h2>
+      <header className="pozo-uf-historial-cabecera">
+        <h2>Historial de capturas administrativas</h2>
+        <ExportarHistorialMediciones cuenta={cuenta} modulo={modulo} />
+      </header>
       {errorHistorial && <p className="mensaje-error" role="alert">{errorHistorial}</p>}
       {cargandoHistorial ? <p role="status">Cargando historial…</p> : !errorHistorial && filasHistorial.length === 0
         ? <p>No hay capturas administrativas registradas.</p>
@@ -398,6 +407,85 @@ function CapturaMedicion({ cuenta, modulo }: { cuenta: string; modulo: Modulo })
     </section>
 
   </div>
+}
+
+function ExportarHistorialMediciones({ cuenta, modulo }: { cuenta: string; modulo: Modulo }) {
+  const mesActual = fechaActualMexico().slice(0, 7)
+  const [mes, setMes] = useState(mesActual)
+  const [exportando, setExportando] = useState<AgrupacionMedicion | null>(null)
+  const [mensaje, setMensaje] = useState('')
+  const [error, setError] = useState('')
+  const peticion = useRef<AbortController | null>(null)
+  const anio = mes.slice(0, 4)
+  const bloqueado = exportando !== null || !mes || mes > mesActual
+
+  useEffect(() => () => {
+    peticion.current?.abort()
+    peticion.current = null
+  }, [cuenta])
+
+  async function exportar(agrupacion: AgrupacionMedicion) {
+    if (peticion.current || bloqueado) return
+    const control = new AbortController()
+    const limite = window.setTimeout(() => control.abort(), 25000)
+    peticion.current = control
+    setExportando(agrupacion)
+    setError('')
+    setMensaje('')
+    try {
+      const consumos = await consultarHistorialMedicionesAdmin(cuenta, modulo, mes, agrupacion, control.signal)
+      if (!consumos.length) {
+        setMensaje(agrupacion === 'mes' ? `No hay capturas administrativas para ${anio}.` : 'No hay capturas administrativas para el mes seleccionado.')
+        return
+      }
+      const { crearPdfHistorialMediciones } = await import('../../lib/pdfHistorialMediciones')
+      control.signal.throwIfAborted()
+      exigirAdminRevision(cuenta)
+      const pdf = crearPdfHistorialMediciones(modulo, mes, agrupacion, consumos)
+      const nombre = modulo === 'uf' ? `Ultrafiltración ${mes}`
+        : agrupacion === 'mes' ? `Consumo mensual de Pozos ${anio}` : `Consumo diario de Pozos ${mes}`
+      descargarArchivo(pdf.output('blob'), `${nombre}.pdf`)
+    } catch (e) {
+      if (peticion.current === control) setError(control.signal.aborted ? 'La consulta tardó demasiado. Intenta de nuevo.'
+        : e instanceof Error ? e.message : 'No se pudo generar el PDF.')
+    } finally {
+      window.clearTimeout(limite)
+      if (peticion.current === control) {
+        peticion.current = null
+        setExportando(null)
+      }
+    }
+  }
+
+  return <>
+    <div className="pozo-uf-exportacion">
+      <label>
+        <span>Mes del reporte</span>
+        <span className="admin-exportacion-periodo">
+          <Calendar size={16} aria-hidden="true" />
+          <input type="month" value={mes} max={mesActual} disabled={exportando !== null} onClick={abrirSelectorMes} onChange={event => {
+            setMes(event.currentTarget.value)
+            setError('')
+            setMensaje('')
+          }} />
+        </span>
+      </label>
+      <div className="pozo-uf-exportacion-botones">
+        <button type="button" className="boton-primario admin-exportacion-boton" aria-busy={exportando === 'dia'} disabled={bloqueado}
+          aria-label={modulo === 'uf' ? 'Descargar PDF' : undefined} onClick={() => { void exportar('dia') }}>
+          <Download size={16} aria-hidden="true" />
+          {modulo === 'uf' ? 'PDF' : 'PDF Mensual'}{exportando === 'dia' ? '…' : ''}
+        </button>
+        {modulo === 'pozos' && <button type="button" className="boton-primario admin-exportacion-boton" aria-busy={exportando === 'mes'}
+          disabled={bloqueado} onClick={() => { void exportar('mes') }}>
+          <Download size={16} aria-hidden="true" />
+          PDF{anio && ` ${anio}`}{exportando === 'mes' ? '…' : ''}
+        </button>}
+      </div>
+    </div>
+    {error && <p className="pozo-uf-exportacion-mensaje mensaje-error" role="alert">{error}</p>}
+    {mensaje && <p className="pozo-uf-exportacion-mensaje" role="status">{mensaje}</p>}
+  </>
 }
 
 function RegistroExistente({ modulo, registro }: { modulo: Modulo; registro: Record<string, unknown> }) {

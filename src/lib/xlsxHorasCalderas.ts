@@ -16,11 +16,13 @@ const texto = (ref: string, valor: string, s = estilo.titulo) =>
   `<c r="${ref}" s="${s}" t="inlineStr"><is><t>${xml(valor)}</t></is></c>`
 const numero = (ref: string, valor: number | null, s = estilo.dato) =>
   `<c r="${ref}" s="${s}">${valor === null ? '' : `<v>${Number(valor.toPrecision(15))}</v>`}</c>`
-function resumen(ref: string, rango: string, valor: number | null, divisor = '', s = estilo.total) {
+function formula(ref: string, expresion: string, valor: number | null, s = estilo.total) {
   const tipo = valor === null ? ' t="str"' : ''
   const cache = valor === null ? '' : Number(valor.toPrecision(15))
-  return `<c r="${ref}" s="${s}"${tipo}><f>IF(COUNT(${rango})=0,"",SUM(${rango})${divisor})</f><v>${cache}</v></c>`
+  return `<c r="${ref}" s="${s}"${tipo}><f>${expresion}</f><v>${cache}</v></c>`
 }
+const resumen = (ref: string, rango: string, valor: number | null, divisor = '', s = estilo.total) =>
+  formula(ref, `IF(COUNT(${rango})=0,"",SUM(${rango})${divisor})`, valor, s)
 
 const borde = `<border>${['left', 'right', 'top', 'bottom'].map(lado => `<${lado} style="thin"><color rgb="FF000000"/></${lado}>`).join('')}<diagonal/></border>`
 const fuente = (nombre: string, talla: number, negrita = false, color = 'FF000000') =>
@@ -40,6 +42,7 @@ const estilos = `<styleSheet xmlns="${ns}">
 
 export function escribirXlsxHorasCalderas(datos: ResumenHorasCalderasMes): Uint8Array {
   const ultimo = datos.filas.length + 2, total = ultimo + 1, porCaldera = total + 1, final = total + 3
+  const rangoDias = (col: string) => `${col}3:${col}${ultimo}`
   const conParciales = datos.filas.some(dia => dia.parcial)
   const columnas = calderasConHoras.map(c => c.nombre.toUpperCase())
   const cabecera = (fecha: string, letras: string[]) => [texto(fecha + '2', 'FECHA'), ...letras.map((l, i) => texto(l + '2', columnas[i]))]
@@ -54,13 +57,13 @@ export function escribirXlsxHorasCalderas(datos: ResumenHorasCalderasMes): Uint8
         numero('J' + n, serial, fecha), ...precalentamiento.map((col, j) => numero(col + n, dia.precalentamiento[j]))])
     }),
     fila(total, [texto('A' + total, 'TOTAL', estilo.etiqueta),
-      ...servicio.map((col, i) => resumen(col + total, `${col}3:${col}${ultimo}`, datos.servicio[i])),
+      ...servicio.map((col, i) => resumen(col + total, rangoDias(col), datos.servicio[i])),
       texto('J' + total, 'TOTAL', estilo.etiqueta),
-      ...precalentamiento.map((col, i) => resumen(col + total, `${col}3:${col}${ultimo}`, datos.precalentamiento[i]))]),
+      ...precalentamiento.map((col, i) => formula(col + total, `SUM(${rangoDias(col)})`, datos.precalentamiento[i] ?? 0))]),
     fila(porCaldera, [texto('A' + porCaldera, 'TOTAL POR CALDERA', estilo.etiqueta),
       ...servicio.map((col, i) => resumen(col + porCaldera, `${col}${total},${precalentamiento[i]}${porCaldera}`, datos.porCaldera[i])),
       texto('J' + porCaldera, 'EQUIVALENTE (÷12)', estilo.etiqueta),
-      ...precalentamiento.map((col, i) => resumen(col + porCaldera, col + total, datos.equivalentes[i], '/12'))], 28),
+      ...precalentamiento.map((col, i) => resumen(col + porCaldera, rangoDias(col), datos.equivalentes[i], '/12'))], 28),
     fila(final, [texto('A' + final, 'TOTAL FINAL', estilo.etiqueta),
       resumen('B' + final, `B${porCaldera}:E${porCaldera}`, datos.total, '', estilo.final)]),
   ]

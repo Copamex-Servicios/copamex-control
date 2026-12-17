@@ -5,7 +5,18 @@
 .co-layout .co-admin-referencia .pozo-uf-ayuda { margin:4px 0 12px; color:var(--texto-secundario,#526987); }
 .co-layout .co-admin-referencia .pozo-uf-registro-existente { margin-top:12px; padding:14px 16px; border:1px solid var(--borde,#d6e2f3); border-radius:12px; background:var(--fondo-suave,#f4f8fd); }
 .co-layout .co-admin-referencia .pozo-uf-registro-existente p { margin:6px 0 0; }
-.co-layout .co-admin-referencia .pozo-uf-historial h2 { margin-top:0; }
+.co-layout .co-admin-referencia .pozo-uf-historial-cabecera { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-bottom:8px; }
+.co-layout .co-admin-referencia .pozo-uf-historial-cabecera h2 { margin:0; }
+.co-layout .co-admin-referencia .pozo-uf-exportacion { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin-inline-start:auto; min-width:0; font-size:14px; }
+.co-layout .co-admin-referencia .pozo-uf-exportacion-botones { display:flex; flex-wrap:wrap; gap:8px; }
+.co-layout .co-admin-referencia .pozo-uf-exportacion label { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; }
+.co-layout .co-admin-referencia .pozo-uf-exportacion label > span:first-child { font-size:13px; }
+.co-layout .co-admin-referencia .pozo-uf-historial-cabecera .pozo-uf-exportacion-mensaje { flex-basis:100%; margin:0; }
+@media (max-width:520px) {
+  .co-layout .co-admin-referencia .pozo-uf-exportacion { margin-inline-start:0; }
+  .co-layout .co-admin-referencia .pozo-uf-exportacion label { display:grid; }
+  .co-layout .co-admin-referencia .pozo-uf-exportacion-botones:has(button + button) { flex-basis:100%; }
+}
 .co-layout .co-admin-referencia .pozo-uf-historial .tabla-scroll { overflow-x:auto; }
 .co-layout .co-admin-referencia .pozo-uf-historial table { width:100%; border-collapse:collapse; min-width:760px; }
 .co-layout .co-admin-referencia .pozo-uf-historial th,

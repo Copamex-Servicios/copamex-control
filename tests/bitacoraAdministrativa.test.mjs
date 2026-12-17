@@ -118,6 +118,27 @@ test('descarta respuestas y pendientes al cambiar de cuenta', async () => {
   await assert.rejects(servicio.guardarActividad(s),/cuenta cambió/)
   assert.equal(memoria.size,0)
 })
+test('ordena Relevantes del último día al primero entre páginas y mantiene el orden al editar', async () => {
+  const mes = '2026-12'
+  const filas = Array.from({length: 32}, (_, i) => ({
+    ...fila(32 - i, i === 0 ? 'calderas' : 'ptar', mes),
+    fecha: mes + '-' + String(i === 0 ? 2 : 32 - i).padStart(2, '0'),
+  }))
+  responder = (_n, p) => ({data: {
+    filas: p.p_antes ? filas.slice(25) : filas.slice(0, 25), mas: !p.p_antes,
+    mes, ahora: '2026-12-31T12:00:00Z', version: null,
+  }, error: null})
+  const consultar = () => servicio.consultarHistorialBitacora({mes: '', area: 'todas'}, signal(), true)
+  const antes = await consultar()
+  assert.deepEqual(antes.filas.map(f => f.fecha), filas.map(f => f.fecha).sort().reverse())
+  assert.equal(antes.filas.at(-1).fecha, '2026-12-01')
+  assert.deepEqual(antes.filas.slice(-3, -1).map(f => f.area), ['ptar', 'calderas'])
+  filas[30].actividad = 'Texto corregido'
+  filas[30].actualizado_en = '2026-12-31T11:00:00Z'
+  const despues = await consultar()
+  assert.deepEqual(despues.filas.map(f => f.id), antes.filas.map(f => f.id))
+})
+
 test('prepara todas las páginas del mes, agrupadas por área sin duplicar; incluye cambio de año', async () => {
   for(const mes of ['2026-12','2027-01']){
     const filas=Array.from({length:58},(_,i)=>fila(58-i,['ptar','calderas','obra_civil'][i%3],mes))
